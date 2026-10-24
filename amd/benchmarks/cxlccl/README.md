@@ -4,12 +4,14 @@ This package implements the data placement described for CXL-CCL: blocks for
 one-to-many and many-to-one operations are striped across all CXL devices;
 many-to-many operations give each rank an exclusive group of devices and stripe
 that rank's blocks within its group. The first `DoorbellBytes` bytes of every
-device are reserved, so data placement starts after the doorbell region.
+device are reserved, so data placement starts after the doorbell region. Each
+block has a configurable doorbell entry in that reserved region.
 
-The layout only calculates addresses. It does not yet simulate CXL transfers,
-doorbell synchronization, GPU kernels, or collective completion. Those need a
-MGPUSim integration that connects GPU traffic to the CXL device model and
-validates the paper's synchronization protocol.
+`Pool` uses Akita's sparse memory storage to model the order of a chunk write,
+READY doorbell signal, and consumer read. Call `Reset` after all readers finish
+before reusing the pool for another collective. This is a functional model;
+it does not yet issue timed CXL transactions or GPU DMA commands. Connecting
+MGPUSim GPU traffic to the CXL device model remains the next integration step.
 
 Paper: [CXL-CCL: Inter-Node Collective GPU-Communication Using a CXL Shared
 Memory Pool](https://doi.org/10.1145/3797905.3807846).

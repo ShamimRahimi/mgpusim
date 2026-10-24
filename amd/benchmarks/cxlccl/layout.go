@@ -9,11 +9,12 @@ import (
 // Config describes a pool of equally sized CXL memory devices.
 // The doorbell region occupies the beginning of each device.
 type Config struct {
-	DeviceCount   int
-	RankCount     int
-	DeviceBytes   uint64
-	DoorbellBytes uint64
-	BlockBytes    uint64
+	DeviceCount        int
+	RankCount          int
+	DeviceBytes        uint64
+	DoorbellBytes      uint64
+	DoorbellEntryBytes uint64
+	BlockBytes         uint64
 }
 
 // Layout maps collective data blocks to locations in the CXL pool.
@@ -23,10 +24,11 @@ type Layout struct {
 
 // Location identifies a data block within a device and in the whole pool.
 type Location struct {
-	Device        int
-	BlockOnDevice uint64
-	DeviceOffset  uint64
-	PoolAddress   uint64
+	Device          int
+	BlockOnDevice   uint64
+	DoorbellAddress uint64
+	DeviceOffset    uint64
+	PoolAddress     uint64
 }
 
 // NewLayout validates the memory pool before any blocks are placed.
@@ -34,14 +36,18 @@ func NewLayout(config Config) (Layout, error) {
 	if config.DeviceCount <= 0 || config.RankCount <= 0 {
 		return Layout{}, fmt.Errorf("device and rank counts must be positive")
 	}
-	if config.DeviceBytes == 0 || config.BlockBytes == 0 {
-		return Layout{}, fmt.Errorf("device and block sizes must be positive")
+	if config.DeviceBytes == 0 || config.BlockBytes == 0 || config.DoorbellEntryBytes == 0 {
+		return Layout{}, fmt.Errorf("device, block, and doorbell entry sizes must be positive")
 	}
 	if config.DoorbellBytes >= config.DeviceBytes {
 		return Layout{}, fmt.Errorf("doorbell region must be smaller than a device")
 	}
 	if config.BlockBytes > config.DeviceBytes-config.DoorbellBytes {
 		return Layout{}, fmt.Errorf("a data block does not fit after the doorbell region")
+	}
+	dataBlocksPerDevice := (config.DeviceBytes - config.DoorbellBytes) / config.BlockBytes
+	if dataBlocksPerDevice > config.DoorbellBytes/config.DoorbellEntryBytes {
+		return Layout{}, fmt.Errorf("doorbell region has fewer entries than data blocks")
 	}
 	if config.DeviceBytes > math.MaxUint64/uint64(config.DeviceCount) {
 		return Layout{}, fmt.Errorf("total pool size overflows uint64")
@@ -89,10 +95,29 @@ func (layout Layout) location(device int, blockOnDevice uint64) (Location, error
 	}
 
 	deviceOffset := config.DoorbellBytes + blockOnDevice*config.BlockBytes
+	deviceBase := uint64(device) * config.DeviceBytes
 	return Location{
-		Device:        device,
-		BlockOnDevice: blockOnDevice,
-		DeviceOffset:  deviceOffset,
-		PoolAddress:   uint64(device)*config.DeviceBytes + deviceOffset,
+		Device:          device,
+		BlockOnDevice:   blockOnDevice,
+		DoorbellAddress: deviceBase + blockOnDevice*config.DoorbellEntryBytes,
+		DeviceOffset:    deviceOffset,
+		PoolAddress:     deviceBase + deviceOffset,
 	}, nil
+}
+
+func (layout Layout) validateLocation(location Location) error {
+	if layout.config.DeviceCount == 0 {
+		return fmt.Errorf("layout must be created with NewLayout")
+	}
+	if location.Device < 0 || location.Device >= layout.config.DeviceCount {
+		return fmt.Errorf("device %d is outside the pool", location.Device)
+	}
+	expected, err := layout.location(location.Device, location.BlockOnDevice)
+	if err != nil {
+		return err
+	}
+	if location != expected {
+		return fmt.Errorf("location does not match the layout")
+	}
+	return nil
 }

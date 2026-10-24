@@ -7,7 +7,8 @@ import (
 
 func TestSharedBlockStripesAcrossDevices(t *testing.T) {
 	layout, err := NewLayout(Config{
-		DeviceCount: 3, RankCount: 2, DeviceBytes: 512, DoorbellBytes: 64, BlockBytes: 64,
+		DeviceCount: 3, RankCount: 2, DeviceBytes: 512, DoorbellBytes: 64,
+		DoorbellEntryBytes: 1, BlockBytes: 64,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -27,12 +28,17 @@ func TestSharedBlockStripesAcrossDevices(t *testing.T) {
 		if location.PoolAddress != uint64(wantDevice)*512+wantOffset {
 			t.Errorf("block %d: wrong pool address %d", blockID, location.PoolAddress)
 		}
+		wantDoorbell := uint64(wantDevice)*512 + blockID/3
+		if location.DoorbellAddress != wantDoorbell {
+			t.Errorf("block %d: got doorbell %d, want %d", blockID, location.DoorbellAddress, wantDoorbell)
+		}
 	}
 }
 
 func TestRankBlockUsesDisjointDeviceGroups(t *testing.T) {
 	layout, err := NewLayout(Config{
-		DeviceCount: 6, RankCount: 3, DeviceBytes: 320, DoorbellBytes: 64, BlockBytes: 64,
+		DeviceCount: 6, RankCount: 3, DeviceBytes: 320, DoorbellBytes: 64,
+		DoorbellEntryBytes: 1, BlockBytes: 64,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -61,7 +67,8 @@ func TestRankBlockUsesDisjointDeviceGroups(t *testing.T) {
 
 func TestPlacementRejectsOutOfRangeBlocks(t *testing.T) {
 	layout, err := NewLayout(Config{
-		DeviceCount: 2, RankCount: 1, DeviceBytes: 128, DoorbellBytes: 64, BlockBytes: 64,
+		DeviceCount: 2, RankCount: 1, DeviceBytes: 128, DoorbellBytes: 64,
+		DoorbellEntryBytes: 1, BlockBytes: 64,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +85,10 @@ func TestPlacementRejectsOutOfRangeBlocks(t *testing.T) {
 }
 
 func TestLayoutValidation(t *testing.T) {
-	valid := Config{DeviceCount: 2, RankCount: 1, DeviceBytes: 128, DoorbellBytes: 64, BlockBytes: 64}
+	valid := Config{
+		DeviceCount: 2, RankCount: 1, DeviceBytes: 128, DoorbellBytes: 64,
+		DoorbellEntryBytes: 1, BlockBytes: 64,
+	}
 	tests := []struct {
 		name   string
 		change func(*Config)
@@ -87,8 +97,12 @@ func TestLayoutValidation(t *testing.T) {
 		{"zero ranks", func(c *Config) { c.RankCount = 0 }},
 		{"zero device bytes", func(c *Config) { c.DeviceBytes = 0 }},
 		{"zero block bytes", func(c *Config) { c.BlockBytes = 0 }},
+		{"zero doorbell entry bytes", func(c *Config) { c.DoorbellEntryBytes = 0 }},
 		{"doorbell fills device", func(c *Config) { c.DoorbellBytes = c.DeviceBytes }},
 		{"block does not fit", func(c *Config) { c.BlockBytes = 65 }},
+		{"too few doorbells", func(c *Config) {
+			c.DeviceBytes, c.DoorbellBytes, c.BlockBytes, c.DoorbellEntryBytes = 128, 8, 8, 1
+		}},
 		{"pool overflows", func(c *Config) { c.DeviceBytes = math.MaxUint64 }},
 	}
 	for _, test := range tests {
@@ -104,7 +118,8 @@ func TestLayoutValidation(t *testing.T) {
 
 func TestRankBlockRequiresEvenDeviceGroups(t *testing.T) {
 	layout, err := NewLayout(Config{
-		DeviceCount: 3, RankCount: 2, DeviceBytes: 128, DoorbellBytes: 64, BlockBytes: 64,
+		DeviceCount: 3, RankCount: 2, DeviceBytes: 128, DoorbellBytes: 64,
+		DoorbellEntryBytes: 1, BlockBytes: 64,
 	})
 	if err != nil {
 		t.Fatal(err)
