@@ -21,6 +21,31 @@ type Pool struct {
 	signaled map[uint64]bool
 }
 
+// DeviceCount returns the number of independently addressed CXL devices.
+func (pool *Pool) DeviceCount() int {
+	return pool.layout.config.DeviceCount
+}
+
+// BlockBytes returns the maximum payload size of one chunk.
+func (pool *Pool) BlockBytes() uint64 {
+	return pool.layout.config.BlockBytes
+}
+
+// IsReady reports the physical doorbell state for a block.
+func (pool *Pool) IsReady(location Location) (bool, error) {
+	pool.mu.Lock()
+	defer pool.mu.Unlock()
+
+	if err := pool.layout.validateLocation(location); err != nil {
+		return false, err
+	}
+	status, err := pool.storage.Read(location.DoorbellAddress, 1)
+	if err != nil {
+		return false, err
+	}
+	return status[0] == 1, nil
+}
+
 // NewPool attaches a layout to storage with a zeroed doorbell region.
 func NewPool(layout Layout, storage *mem.Storage) (*Pool, error) {
 	if layout.config.DeviceCount == 0 {

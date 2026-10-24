@@ -13,5 +13,12 @@ before reusing the pool for another collective. This is a functional model;
 it does not yet issue timed CXL transactions or GPU DMA commands. Connecting
 MGPUSim GPU traffic to the CXL device model remains the next integration step.
 
+The `amd/timing/cxlccl` component now accepts physical GPU storage addresses
+and runs these transfers as Akita events. It models a configurable startup
+latency and bytes-per-cycle rate on each CXL device. Transfers to different
+devices overlap; transfers to the same device are serialized. It is a simple
+service model, not yet a CXL fabric or PCIe transaction model. A platform
+builder and driver API still need to connect real GPU commands to its port.
+
 Paper: [CXL-CCL: Inter-Node Collective GPU-Communication Using a CXL Shared
 Memory Pool](https://doi.org/10.1145/3797905.3807846).
