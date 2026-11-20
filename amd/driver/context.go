@@ -30,6 +30,11 @@ type Context struct {
 	buffers []*buffer
 }
 
+// PID returns the page-table process ID for this GPU context.
+func (c *Context) PID() vm.PID {
+	return c.pid
+}
+
 func (c *Context) markAllBuffersDirty() {
 	for _, b := range c.buffers {
 		b.l2Dirty = true

@@ -6,10 +6,13 @@ import (
 
 	"github.com/sarchlab/akita/v5/hooking"
 	"github.com/sarchlab/akita/v5/mem"
+	"github.com/sarchlab/akita/v5/mem/vm"
 	"github.com/sarchlab/akita/v5/messaging"
 	"github.com/sarchlab/akita/v5/modeling"
+	"github.com/sarchlab/akita/v5/simulation"
 	"github.com/sarchlab/akita/v5/timing"
 	benchcxl "github.com/sarchlab/mgpusim/v5/amd/benchmarks/cxlccl"
+	"github.com/sarchlab/mgpusim/v5/amd/samples/runner/emusystem"
 )
 
 type noopConnection struct {
@@ -32,6 +35,11 @@ type testEngine struct {
 
 func makeTestEngine(t *testing.T) testEngine {
 	t.Helper()
+	return makeTestEngineWithMemory(t, mem.NewStorage(128), nil)
+}
+
+func makeTestEngineWithMemory(t *testing.T, gpuStorage *mem.Storage, pageTable vm.PageTable) testEngine {
+	t.Helper()
 	layout, err := benchcxl.NewLayout(benchcxl.Config{
 		DeviceCount: 2, RankCount: 2, DeviceBytes: 64, DoorbellBytes: 16,
 		DoorbellEntryBytes: 1, BlockBytes: 8,
@@ -44,11 +52,10 @@ func makeTestEngine(t *testing.T) testEngine {
 		t.Fatal(err)
 	}
 	events := timing.NewSerialEngine()
-	gpuStorage := mem.NewStorage(128)
 	component := MakeBuilder().
 		WithRegistrar(modeling.NewStandaloneRegistrar(events)).
 		WithSpec(Spec{Freq: timing.GHz, LatencyCycles: 2, BytesPerCycle: 4}).
-		WithResources(Resources{GPUStorage: gpuStorage, Pool: pool}).
+		WithResources(Resources{GPUStorage: gpuStorage, PageTable: pageTable, Pool: pool}).
 		Build("CXLTransfer")
 	port := messaging.NewPort(component, 16, 16, component.Name()+"."+ControlPortName)
 	component.AssignPort(ControlPortName, port)
@@ -195,5 +202,72 @@ func TestTransferRejectsInvalidGPUAddress(t *testing.T) {
 	response := engine.port.RetrieveOutgoing().(TransferRsp)
 	if response.Error == "" || response.RspTo != request.ID {
 		t.Fatalf("expected failed completion for invalid GPU address: %+v", response)
+	}
+}
+
+func TestVirtualTransferAcrossNoncontiguousPages(t *testing.T) {
+	pageTable := vm.NewPageTable(12)
+	pageTable.Insert(vm.Page{PID: 1, VAddr: 0x1000, PAddr: 0x4000, PageSize: 4096, Valid: true})
+	pageTable.Insert(vm.Page{PID: 1, VAddr: 0x2000, PAddr: 0x8000, PageSize: 4096, Valid: true})
+	gpuStorage := mem.NewStorage(0x10000)
+	if err := gpuStorage.Write(0x4ffc, []byte("abcd")); err != nil {
+		t.Fatal(err)
+	}
+	if err := gpuStorage.Write(0x8000, []byte("efgh")); err != nil {
+		t.Fatal(err)
+	}
+	engine := makeTestEngineWithMemory(t, gpuStorage, pageTable)
+	publish := engine.request(Publish, 0, 0x1ffc, 8)
+	publish.PID = 1
+	engine.port.Deliver(publish)
+	if err := engine.events.Run(); err != nil {
+		t.Fatal(err)
+	}
+	response := engine.port.RetrieveOutgoing().(TransferRsp)
+	if response.Error != "" {
+		t.Fatal(response.Error)
+	}
+	data, err := engine.pool.ReadBlock(publish.Location, 8)
+	if err != nil || !bytes.Equal(data, []byte("abcdefgh")) {
+		t.Fatalf("cross-page data: %q, %v", data, err)
+	}
+}
+
+func TestTransferWithMGPUSimDriverBuffers(t *testing.T) {
+	sim := simulation.MakeBuilder().WithoutMonitoring().Build()
+	gpuDriver := emusystem.MakeBuilder().WithSimulation(sim).WithNumGPUs(2).Build()
+	gpuDriver.Run()
+	defer gpuDriver.Terminate()
+	defer sim.Terminate()
+	ctx := gpuDriver.Init()
+	gpuDriver.SelectGPU(ctx, 1)
+	source := gpuDriver.AllocateMemory(ctx, 8)
+	gpuDriver.MemCopyH2D(ctx, source, []byte("abcdefgh"))
+	gpuDriver.SelectGPU(ctx, 2)
+	destination := gpuDriver.AllocateMemory(ctx, 8)
+	gpuDriver.WaitForEngineIdle()
+
+	resources := gpuDriver.Resources()
+	engine := makeTestEngineWithMemory(t, resources.GlobalStorage, resources.PageTable)
+	publish := engine.request(Publish, 0, uint64(source), 8)
+	publish.PID = ctx.PID()
+	consume := engine.request(Consume, 0, uint64(destination), 8)
+	consume.PID = ctx.PID()
+	engine.port.Deliver(publish)
+	engine.port.Deliver(consume)
+	if err := engine.events.Run(); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		response := engine.port.RetrieveOutgoing().(TransferRsp)
+		if response.Error != "" {
+			t.Fatal(response.Error)
+		}
+	}
+	output := make([]byte, 8)
+	gpuDriver.SelectGPU(ctx, 2)
+	gpuDriver.MemCopyD2H(ctx, output, destination)
+	if !bytes.Equal(output, []byte("abcdefgh")) {
+		t.Fatalf("GPU 2 received %q", output)
 	}
 }
