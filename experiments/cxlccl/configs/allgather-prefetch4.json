@@ -1,0 +1,4 @@
+{
+  "policy": "lookahead",
+  "prefetch_distance": 4
+}

@@ -1,0 +1,8 @@
+{
+  "message_bytes": 1000000000,
+  "device_bytes": 128000000000,
+  "block_bytes": 16000000,
+  "chunk_count": 8,
+  "functional": false,
+  "staging_bytes": 500000000
+}

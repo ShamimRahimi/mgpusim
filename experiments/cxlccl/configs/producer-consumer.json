@@ -1,0 +1,5 @@
+{
+  "workload": "producer_consumer",
+  "ranks": 2,
+  "devices": 4
+}

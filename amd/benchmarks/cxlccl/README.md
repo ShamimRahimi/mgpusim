@@ -22,3 +22,20 @@ builder and driver API still need to connect real GPU commands to its port.
 
 Paper: [CXL-CCL: Inter-Node Collective GPU-Communication Using a CXL Shared
 Memory Pool](https://doi.org/10.1145/3797905.3807846).
+
+
+## Independent chunks and research prototype
+
+`ChunkPlan` separates communication chunks from placement blocks. `RankChunk`
+resolves cross-block fragments and allocates a separate per-chunk Doorbell.
+`ChunkPool` checks all fragment completions and generation identities; use
+separate backing storage from the legacy block-level Pool.
+
+A configurable Akita event model now lives in `amd/timing/cxlccl/research`,
+with the runnable command `go run ./amd/samples/cxlccl`. It includes eager and
+bounded eager baselines, optional compute-aware look-ahead, bounded HBM slots,
+contention and compute overlap. It is independent of the older timed engine
+and does not yet connect to GPU commands or the newer local Akita CXL fabric.
+See [the model](../../../docs/cxl-ccl-model.md),
+[experiments](../../../experiments/cxlccl/README.md), and
+[initial results](../../../docs/cxl-ccl-results.md).

@@ -71,3 +71,16 @@ _akita_local/
 # NVIDIA scripts
 scripts/
 mnt-collector/
+
+# Reproducible CXL-CCL research inputs and selected outputs.
+!experiments/cxlccl/configs/*.json
+!experiments/cxlccl/results/*.json
+!experiments/cxlccl/results/*.csv
+!experiments/cxlccl/results/plots/*.png
+!experiments/cxlccl/results/plots/*.svg
+!experiments/cxlccl/results/**/*.json
+!experiments/cxlccl/results/**/*.csv
+!experiments/cxlccl/results/**/plots/*.png
+!experiments/cxlccl/results/**/plots/*.svg
+!experiments/cxlccl/results/**/figures/*.png
+!experiments/cxlccl/results/**/figures/*.svg
