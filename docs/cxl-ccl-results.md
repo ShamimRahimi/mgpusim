@@ -153,16 +153,45 @@ measurements. Direct CXL consumption assumes a direct access path that current
 GPUs generally do not provide. HBM eviction is not modeled; full HBM causes a
 direct fallback rather than a page-migration policy.
 
+### Real benchmark traces
+
+The emulation runner now has a working `-trace-mem` profiler. VectorAdd
+(256×256) measured 16 accesses per 64-byte line on average; PolyBench GEMM
+(64×64) measured 64. Both profiles were fed to the tiering sweep:
+
+| Benchmark | Reuse | stage roomy | direct roomy | stage tight | promote tight |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| VectorAdd 256×256 | 16 | 265,768.537 ns | 515,373.494 ns | 453,554.168 ns | **298,571.947 ns** |
+| GEMM 64×64 | 64 | 827,768.537 ns | 1,644,768.850 ns | 1,389,106.232 ns | **860,571.948 ns** |
+
+Direct consumption is 1.94× and 1.99× slower than staging at these real reuse
+levels. Promotion under tight HBM is 34.2% and 38.0% faster than the
+capacity-fallback staging baseline, with 8,192 B peak HBM instead of 32,768 B.
+Profiles and sweeps are under `experiments/cxlccl/reuse-profiles/` and
+`experiments/cxlccl/results/tiering-vectoradd/` / `tiering-gemm/`.
+
+### ReduceScatter
+
+`workload=reducescatter` is now implemented as a staged reduction: each rank
+owns a contiguous output shard, seeds it with its local contribution, and
+reduces remote contributions after staging. The functional model uses byte-wise
+XOR for deterministic verification. Non-staged tiering is rejected because
+near-memory reduction is not implemented. The default three-rank/eight-chunk
+run verifies all payloads with 2/3/3 reduced chunks and 4/6/6 remote
+contributions. A six-rank/eight-chunk run moves 40 remote contributions versus
+240 for AllGather and finishes in 23,525.149 ns versus 56,628.928 ns. See
+[the ReduceScatter path](cxl-ccl-reduce-scatter.md).
+
 ## Next research steps
 
 Calibrate GPU DMA startup and directional throughput against measured transfer
 curves; vary Doorbell refresh/flush and access latency, compute memory pressure
 and consumption order; validate contention against independent reference data;
-then add ReduceScatter as a separate change. Cancellation or partial consumption
-is needed before studying nonzero wasted-prefetch behavior. Integrate the newer
-Akita fabric through an explicit adapter/migration after the shared model and
-experiments are stable. Do not infer a hardware improvement from this initial
-synthetic sweep.
+add near-memory reduction for the staged ReduceScatter path. Cancellation or
+partial consumption is needed before studying nonzero wasted-prefetch behavior.
+Integrate the newer Akita fabric through an explicit adapter/migration after the
+shared model and experiments are stable. Do not infer a hardware improvement
+from this initial synthetic sweep.
 
 
 ## Figures

@@ -141,6 +141,62 @@ result with roomy HBM. It has no promotion copy cost and no direct-access
 penalty for the cases it classifies. It is the low-risk policy when the framework
 knows tensor lifetime.
 
+## Real benchmark reuse profiles
+
+The sweep above uses scalar reuse counts. Two real MGPUSim benchmark runs now
+drive the model instead:
+
+```sh
+# VectorAdd on the emulation platform; records translated memory accesses.
+go run ./amd/samples/vectoradd -width 256 -height 256 -trace-mem \
+  -trace-mem-output experiments/cxlccl/reuse-profiles/vectoradd-emu.json \
+  -trace-mem-chunks 8 -disable-rtm
+
+# PolyBench GEMM (small, gfx942) on the emulation platform.
+go run ./amd/samples/polybench_gemm -size 64 -arch cdna3 -gpu mi300x -trace-mem \
+  -trace-mem-output experiments/cxlccl/reuse-profiles/polybench-gemm-64-emu.json \
+  -trace-mem-chunks 8 -disable-rtm
+
+python3 experiments/cxlccl/tiering.py \
+  --reuse-profile experiments/cxlccl/reuse-profiles/vectoradd-emu.json \
+  --output experiments/cxlccl/results/tiering-vectoradd
+```
+
+`-trace-mem` hooks the emulation storage accessor and records translated
+physical addresses per 64-byte line. It reports accesses, reads, writes, unique
+lines, reuse histogram, and per-chunk reuse. The `.traceg` path is also supported
+through `experiments/cxlccl/reuse_trace.py`; the shipped Accel-Sim fixtures are
+small test traces, so the emulation profiles are the useful whole-kernel data.
+
+### VectorAdd (256x256): measured chunk reuse = 16
+
+| Policy | HBM | End-to-end | vs stage | Peak HBM |
+| --- | --- | ---: | ---: | ---: |
+| stage | roomy | 265,768.537 ns | 1.0000× | 32,768 B |
+| direct | roomy | 515,373.494 ns | 1.9392× slower | 0 B |
+| reuse | roomy | 265,768.537 ns | 1.0000× | 32,768 B |
+| promote | roomy | 298,571.947 ns | 1.1234× slower | 8,192 B |
+| stage | tight | 453,554.168 ns | 1.0000× | 32,768 B (36 fallbacks) |
+| promote | tight | **298,571.947 ns** | **0.6583×** | 8,192 B |
+
+### PolyBench GEMM (64x64): measured chunk reuse = 64
+
+| Policy | HBM | End-to-end | vs stage | Peak HBM |
+| --- | --- | ---: | ---: | ---: |
+| stage | roomy | 827,768.537 ns | 1.0000× | 32,768 B |
+| direct | roomy | 1,644,768.850 ns | 1.9870× slower | 0 B |
+| reuse | roomy | 827,768.537 ns | 1.0000× | 32,768 B |
+| promote | roomy | 860,571.948 ns | 1.0397× slower | 8,192 B |
+| stage | tight | 1,389,106.232 ns | 1.0000× | 32,768 B (36 fallbacks) |
+| promote | tight | **860,571.948 ns** | **0.6195×** | 8,192 B |
+
+These profiles confirm the synthetic trend with real kernel access patterns:
+high reuse makes direct consumption expensive, static reuse classification
+matches staging, and promotion wins when HBM is tight because it avoids
+full-HBM residency and repeated CXL reads. The emulation profile is not a CXL
+hardware trace; it measures the modeled kernel's memory addresses, then feeds
+them into the CXL tiering model.
+
 ## Interpretation and limits
 
 - **Direct is a capacity optimization, not a bandwidth optimization.** The CXL
@@ -151,9 +207,10 @@ knows tensor lifetime.
 - **Promotion is useful when HBM is tight and reuse is not known in advance.**
   It avoids the full-HBM residency of staging and the repeated CXL reads of
   direct access.
-- **Reductions are not covered.** ReduceScatter/AllReduce need local reduction,
-  so the current result applies to one-shot/AllGather-style traffic. A reduction
-  path needs staging or near-memory reduction.
+- **Reductions use the staged ReduceScatter path.** The tiering result above is
+  one-shot/AllGather-style traffic. ReduceScatter requires staging or
+  near-memory reduction; this model rejects direct/reuse/promote for that
+  workload. See [the ReduceScatter path](cxl-ccl-reduce-scatter.md).
 - **Direct CXL access is an architecture assumption.** Current GPUs generally
   do not load directly from CXL Type-3 memory. The model is valid as a design
   study; it is not a measured hardware result.
@@ -162,7 +219,7 @@ knows tensor lifetime.
 
 ## Next steps
 
-1. Add ReduceScatter and reduction-aware staging.
+1. Add near-memory reduction so ReduceScatter can avoid staging.
 2. Add a direct CXL-to-L2 fill path with sector-level fetches, following the
    trimming/sectored-cache idea from NetCrafter.
 3. Add Snake-style prefetching for direct accesses so CXL latency is hidden

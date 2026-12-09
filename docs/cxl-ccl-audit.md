@@ -335,5 +335,6 @@ sweeps and plots have now been added. The historical sections above describe
 the initial audit; [cxl-ccl-model.md](cxl-ccl-model.md) records the implemented
 scope and abstractions, and [cxl-ccl-results.md](cxl-ccl-results.md) records the
 initial measurements. The research runner does not use the sibling fabric or
-claim full-system GPU/kernel integration. ReduceScatter and ablations remain
-separate future work.
+claim full-system GPU/kernel integration. A staged ReduceScatter path, HBM
+tiering, and trace-driven reuse profiles were added on 2026-12-10; near-memory
+reduction and the paper's ablations remain separate future work.

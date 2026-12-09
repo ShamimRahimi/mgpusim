@@ -17,18 +17,21 @@ but a line-by-line comparison with the camera-ready version remains future work.
 The research path uses the working dependency, keeps placement independent of
 Akita APIs, and leaves the old engine intact.
 
-The runnable prototype supports producer-consumer and AllGather-style remote
-contributions. It has an eager baseline, a bounded eager comparison, optional
-compute-aware look-ahead, and reuse-aware HBM tiering. It covers direct
-HBM-to-pool-to-HBM movement, device and switch contention, independent
-directional DMA channels, generation reuse, Doorbell visibility timing, HBM
-residency and compute overlap. See [the tiering study](cxl-ccl-tiering.md).
+The runnable prototype supports producer-consumer, AllGather-style remote
+contributions, and staged ReduceScatter. It has an eager baseline, a bounded
+eager comparison, optional compute-aware look-ahead, and reuse-aware HBM
+tiering. It covers direct HBM-to-pool-to-HBM movement, device and switch
+contention, independent directional DMA channels, generation reuse, Doorbell
+visibility timing, HBM residency, staged reduction, and compute overlap. See
+[the tiering study](cxl-ccl-tiering.md) and
+[the ReduceScatter path](cxl-ccl-reduce-scatter.md).
 
-Not implemented here: ReduceScatter or numerical reduction, the paper's
-Naive/Aggregate ablations, a real InfiniBand transport, CUDA/kernel execution,
-CXL.cache, driver-command integration, full-system cache invalidation, protocol
-packet overhead, failures/cancellation, HBM eviction, or checkpoint/restore of
-the research handler. These are follow-up changes, not implicit capabilities of
+Not implemented here: floating-point numerical reduction (the functional model
+uses byte-wise XOR), near-memory reduction, the paper's Naive/Aggregate
+ablations, a real InfiniBand transport, CUDA/kernel execution, CXL.cache,
+driver-command integration, full-system cache invalidation, protocol packet
+overhead, failures/cancellation, HBM eviction, or checkpoint/restore of the
+research handler. These are follow-up changes, not implicit capabilities of
 this model. Direct CXL consumption is an architecture assumption, not a claim
 that current GPUs can load from a CXL Type-3 pool. The older transfer-engine
 tests still exercise real MGPUSim driver buffers.
@@ -180,6 +183,16 @@ timing. The model does not evict unrelated HBM data; capacity fallback is a
 deadlock-safe behavior, not an operating-system page policy. The sweep and
 measured tradeoffs are in [the tiering study](cxl-ccl-tiering.md).
 
+## ReduceScatter
+
+`workload=reducescatter` partitions the output chunks across ranks, seeds each
+rank's accumulator with its local contribution, and reads the same output chunk
+from every remote rank. Contributions are reduced only after staging into HBM;
+`tiering` must be `stage` because near-memory reduction is not implemented.
+Functional verification uses byte-wise XOR, not floating-point arithmetic.
+`reduced_chunks` and `reduction_contributions` report the staged reduction work.
+See [the ReduceScatter path](cxl-ccl-reduce-scatter.md).
+
 `compute_ns` is a serial abstract stage per receiver. Zero is allowed. The
 baseline is allowed to overlap eager DMA with this computation too. Therefore
 prefetch can only change scheduling, pressure and occupancy; its added value
@@ -189,7 +202,9 @@ cannot be credited merely to enabling an overlap withheld from the baseline.
 
 JSON overlays DefaultConfig; unknown fields and trailing content are rejected.
 Use either chunk_count or chunk_bytes, setting the other to zero. The complete
-schema can be printed with `go run ./amd/samples/cxlccl -defaults`.
+schema can be printed with `go run ./amd/samples/cxlccl -defaults`. Tiering uses
+`tiering`, `hbm_bytes`, `reuse_count`, optional `reuse_counts`,
+`promotion_threshold`, and `direct_latency_ns`.
 
 All sizes are bytes, rates are decimal bytes/second, and delays are nanoseconds.
 The 1-GB configuration uses exactly 1,000,000,000 bytes **per producer**. The
@@ -245,9 +260,15 @@ when that GPU has DMA active; it is not device power-idle time.
   `staged_accesses` count compute accesses. `promotions` counts successful
   direct-to-HBM promotions; `capacity_fallbacks` counts stage/promotion requests
   that could not obtain HBM and stayed direct.
+- Reduction: `reduced_chunks` counts output chunks owned by a rank;
+  `reduction_contributions` counts remote contributions applied to its
+  accumulators. Both are zero outside `workload=reducescatter`.
 - HBM residency: `peak_hbm_bytes`, `mean_hbm_bytes`, and `hbm_utilization` use
   `hbm_bytes` as the per-rank denominator; utilization is zero when the
   denominator is zero.
+- Reuse profile: `reuse_counts` overrides the scalar `reuse_count` per logical
+  chunk. It is produced by `experiments/cxlccl/reuse_trace.py` from `.traceg`
+  files or by running a benchmark with `-trace-mem`.
 - Wasted: issued speculative chunks never consumed. Current workloads consume
   everything, so wasted count must be zero; cancellation is not modeled.
 - Occupancy: allocation includes in-flight, resident and IN_USE bytes/slots;

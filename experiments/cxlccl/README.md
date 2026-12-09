@@ -49,3 +49,43 @@ The Go microbenchmarks are:
 ```sh
 go test -mod=readonly -run '^$' -bench 'BenchmarkTiering' ./amd/timing/cxlccl/research
 ```
+
+## Real benchmark reuse profiles
+
+`-trace-mem` records translated memory accesses from an emulation benchmark and
+writes a per-chunk reuse profile. Two committed profiles are:
+
+```sh
+go run ./amd/samples/vectoradd -width 256 -height 256 -trace-mem \
+  -trace-mem-output experiments/cxlccl/reuse-profiles/vectoradd-emu.json \
+  -trace-mem-chunks 8 -disable-rtm
+
+go run ./amd/samples/polybench_gemm -size 64 -arch cdna3 -gpu mi300x -trace-mem \
+  -trace-mem-output experiments/cxlccl/reuse-profiles/polybench-gemm-64-emu.json \
+  -trace-mem-chunks 8 -disable-rtm
+```
+
+Feed a profile to the tiering sweep:
+
+```sh
+python3 experiments/cxlccl/tiering.py \
+  --reuse-profile experiments/cxlccl/reuse-profiles/vectoradd-emu.json \
+  --output experiments/cxlccl/results/tiering-vectoradd
+```
+
+`experiments/cxlccl/reuse_trace.py` extracts the same profile shape from
+Accel-Sim `.traceg` directories. The shipped `.traceg` files are small fixtures;
+the emulation profiles cover whole vectoradd/GEMM kernels.
+
+## ReduceScatter
+
+```sh
+go run ./amd/samples/cxlccl -config experiments/cxlccl/configs/reducescatter.json
+python3 experiments/cxlccl/reduce_scatter.py
+```
+
+ReduceScatter requires staged reduction; direct/reuse/promote are rejected until
+near-memory reduction exists. The sweep compares its shard traffic with
+AllGather for 2/3/6 ranks and 4/8/16 chunks, writing to
+`experiments/cxlccl/results/reducescatter/`. See
+[the ReduceScatter path](../../docs/cxl-ccl-reduce-scatter.md).
