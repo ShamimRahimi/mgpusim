@@ -23,6 +23,7 @@ type Config struct {
 	Policy                string   `json:"policy"`
 	Tiering               string   `json:"tiering"`
 	ReuseCount            int      `json:"reuse_count"`
+	ReuseCounts           []int    `json:"reuse_counts,omitempty"`
 	PromotionThreshold    int      `json:"promotion_threshold"`
 	HBMBytes              uint64   `json:"hbm_bytes"`
 	DirectLatencyNS       uint64   `json:"direct_latency_ns"`
@@ -70,6 +71,15 @@ func DefaultConfig() Config {
 		Iterations: 1, Functional: true, MaxEvents: 1000000}
 }
 
+// reuseFor returns the modeled compute accesses for one logical chunk. A trace
+// profile overrides the scalar reuse count when supplied.
+func (c Config) reuseFor(index uint64) int {
+	if len(c.ReuseCounts) != 0 {
+		return c.ReuseCounts[index]
+	}
+	return c.ReuseCount
+}
+
 func (c Config) validate() (bench.Layout, bench.ChunkPlan, error) {
 	if err := c.validateWorkload(); err != nil {
 		return bench.Layout{}, bench.ChunkPlan{}, err
@@ -94,6 +104,20 @@ func (c Config) validate() (bench.Layout, bench.ChunkPlan, error) {
 		MessageBytes: c.MessageBytes, ChunkCount: c.ChunkCount, ChunkBytes: c.ChunkBytes})
 	if err != nil {
 		return layout, plan, err
+	}
+	if len(c.ReuseCounts) != 0 {
+		if uint64(len(c.ReuseCounts)) != plan.Count() {
+			return layout, plan, fmt.Errorf("reuse profile has %d entries for %d chunks",
+				len(c.ReuseCounts), plan.Count())
+		}
+		for _, reuse := range c.ReuseCounts {
+			if reuse < 1 {
+				return layout, plan, fmt.Errorf("reuse profile entries must be positive")
+			}
+		}
+	}
+	if c.Workload == "reducescatter" && c.Tiering != "stage" {
+		return layout, plan, fmt.Errorf("reducescatter requires staged reduction; near-memory reduction is not implemented")
 	}
 	if plan.Count() > 100000/uint64(c.Ranks*c.Ranks) ||
 		(c.MessageBytes/c.BlockBytes+plan.Count()+1) > 1000000/uint64(c.Ranks*c.Ranks) {
@@ -141,7 +165,7 @@ func (c Config) validateTiming() error {
 }
 
 func (c Config) validateWorkload() error {
-	if c.Workload != "allgather" && c.Workload != "producer_consumer" {
+	if c.Workload != "allgather" && c.Workload != "producer_consumer" && c.Workload != "reducescatter" {
 		return fmt.Errorf("unknown workload %q", c.Workload)
 	}
 	if c.Policy != "eager" && c.Policy != "bounded_eager" && c.Policy != "lookahead" && c.Policy != "demand" {
@@ -160,7 +184,8 @@ func (c Config) validateWorkload() error {
 		c.StagingSlots < 1 || c.StagingSlots > 100000 || c.MaxInflightPrefetches < 1 {
 		return fmt.Errorf("invalid DMA, prefetch, or staging limit")
 	}
-	if c.ReuseCount < 1 || c.ReuseCount > 10000 || c.PromotionThreshold < 0 {
+	if (len(c.ReuseCounts) == 0 && (c.ReuseCount < 1 || c.ReuseCount > 10000)) ||
+		c.PromotionThreshold < 0 {
 		return fmt.Errorf("invalid reuse or promotion threshold")
 	}
 

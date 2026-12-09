@@ -20,6 +20,12 @@ var gpuTypeFlag = flag.String("gpu", "r9nano",
 
 var verifyFlag = flag.Bool("verify", false, "Verify the emulation result.")
 var memTracing = flag.Bool("trace-mem", false, "Generate memory trace")
+var memTraceOutput = flag.String("trace-mem-output", "memtrace.json",
+	"Output file for the -trace-mem reuse profile")
+var memTraceChunks = flag.Int("trace-mem-chunks", 8,
+	"Number of logical chunks in the -trace-mem reuse profile")
+var memTraceLineBytes = flag.Uint64("trace-mem-line-bytes", 64,
+	"Cache-line size used by the -trace-mem profiler")
 var instCountReportFlag = flag.Bool("report-inst-count", false,
 	"Report the number of instructions executed in each compute unit.")
 var cacheLatencyReportFlag = flag.Bool("report-cache-latency", false,

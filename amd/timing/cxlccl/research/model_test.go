@@ -440,3 +440,68 @@ func TestDirectOneShotDoesNotRegressAndHighReusePrefersStage(t *testing.T) {
 		t.Fatalf("high-reuse direct was not slower: direct=%g stage=%g", direct.EndToEndNS, stage.EndToEndNS)
 	}
 }
+
+func TestReduceScatterStagesAndReduces(t *testing.T) {
+	c := testConfig()
+	c.Workload = "reducescatter"
+	c.Policy = "bounded_eager"
+	c.StagingSlots = 8
+	c.StagingBytes = 1024
+	c.HBMBytes = 1024
+	result := runTest(t, c, false).Iterations[0]
+	if !result.PayloadVerified || result.OutputSHA256 == "" {
+		t.Fatal("ReduceScatter payload was not verified")
+	}
+	remote, contributions, reduced := 0, 0, 0
+	for _, rank := range result.Ranks {
+		remote += rank.RemoteChunks
+		contributions += rank.ReductionContributions
+		reduced += rank.ReducedChunks
+		if rank.DirectChunks != 0 || rank.StagedChunks == 0 {
+			t.Fatal("ReduceScatter did not use the staged path")
+		}
+	}
+	if remote != int(c.ChunkCount)*c.Ranks*(c.Ranks-1)/c.Ranks {
+		t.Fatalf("unexpected remote contribution count: %d", remote)
+	}
+	if contributions != remote || reduced != int(c.ChunkCount) {
+		t.Fatalf("reduction accounting remote=%d contributions=%d reduced=%d", remote, contributions, reduced)
+	}
+	if again := runTest(t, c, false).Iterations[0]; !reflect.DeepEqual(result, again) {
+		t.Fatal("ReduceScatter is nondeterministic")
+	}
+}
+
+func TestReduceScatterRequiresStaging(t *testing.T) {
+	c := testConfig()
+	c.Workload = "reducescatter"
+	c.Tiering = "direct"
+	if _, err := Run(c, false); err == nil {
+		t.Fatal("ReduceScatter accepted direct consumption")
+	}
+}
+
+func TestReuseProfileOverridesScalarReuse(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.Tiering = "reuse"
+	c.PromotionThreshold = 2
+	c.ReuseCount = 0
+	c.ReuseCounts = []int{1, 4, 1, 4}
+	result := runTest(t, c, false).Iterations[0]
+	if !result.PayloadVerified {
+		t.Fatal("reuse profile changed payload correctness")
+	}
+	direct, staged := 0, 0
+	for _, rank := range result.Ranks {
+		direct += rank.DirectChunks
+		staged += rank.StagedChunks
+	}
+	if direct == 0 || staged == 0 {
+		t.Fatalf("reuse profile did not exercise both paths: direct=%d staged=%d", direct, staged)
+	}
+	c.ReuseCounts = []int{1, 2}
+	if _, err := Run(c, false); err == nil {
+		t.Fatal("mismatched reuse profile accepted")
+	}
+}

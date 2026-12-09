@@ -43,6 +43,7 @@ type Builder struct {
 	pageTable      vm.PageTable
 	storage        *mem.Storage
 	archType       arch.Type
+	profiler       emu.MemoryProfiler
 }
 
 // MakeBuilder creates a new Builder with default parameters.
@@ -79,6 +80,13 @@ func (b Builder) WithLog2PageSize(n uint64) Builder {
 // and the driver.
 func (b Builder) WithStorage(s *mem.Storage) Builder {
 	b.storage = s
+	return b
+}
+
+// WithMemoryProfiler reports translated accesses from the emulation storage
+// accessor. A nil profiler disables profiling.
+func (b Builder) WithMemoryProfiler(profiler emu.MemoryProfiler) Builder {
+	b.profiler = profiler
 	return b
 }
 
@@ -134,11 +142,12 @@ func (b Builder) buildComputeUnit(
 	disassembler := insts.NewDisassembler()
 	disassembler.IsCDNA3 = isCDNA3
 
-	storageAccessor := emu.NewStorageAccessor(
+	storageAccessor := emu.NewStorageAccessorWithProfiler(
 		b.storage,
 		b.pageTable,
 		b.log2PageSize,
 		nil,
+		b.profiler,
 	)
 
 	var alu emu.ALU

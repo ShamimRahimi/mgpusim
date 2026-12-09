@@ -66,6 +66,7 @@ type runner struct {
 	slotArea, byteArea, dmaArea []float64
 	hbmArea                     []float64
 	hbmInUse, hbmPeak           []uint64
+	reduceData                  []map[uint64][]byte
 	consumed                    int
 }
 
@@ -126,6 +127,7 @@ func newRunner(c Config, layout bench.Layout, plan bench.ChunkPlan, pool *bench.
 	r.hbmArea = make([]float64, c.Ranks)
 	r.hbmInUse = make([]uint64, c.Ranks)
 	r.hbmPeak = make([]uint64, c.Ranks)
+	r.reduceData = make([]map[uint64][]byte, c.Ranks)
 	r.result.Generation = generation
 	r.result.Ranks = make([]RankMetrics, c.Ranks)
 	r.result.Devices = make([]DeviceMetrics, c.Devices)
@@ -134,7 +136,7 @@ func newRunner(c Config, layout bench.Layout, plan bench.ChunkPlan, pool *bench.
 	}
 	for rank := range c.Ranks {
 		r.result.Ranks[rank].Rank = rank
-		if c.Workload == "allgather" || rank == 0 {
+		if c.Workload == "allgather" || c.Workload == "reducescatter" || rank == 0 {
 			for index := uint64(0); index < plan.Count(); index++ {
 				chunk, _ := plan.Chunk(index)
 				location, _ := layout.RankChunk(rank, chunk)
@@ -443,10 +445,24 @@ func (r *runner) beginCompute(t *task) {
 			r.err = fmt.Errorf("payload mismatch rank %d producer %d chunk %d", t.rank, t.producer, t.chunk)
 			return
 		}
-		t.digest = sha256.Sum256(t.data)
+		if r.config.Workload == "reducescatter" {
+			acc, ok := r.reduceData[t.rank][t.chunk]
+			if !ok || len(acc) != len(t.data) {
+				r.err = fmt.Errorf("reduce accumulator missing rank %d chunk %d", t.rank, t.chunk)
+				return
+			}
+			for i := range acc {
+				acc[i] ^= t.data[i]
+			}
+		} else {
+			t.digest = sha256.Sum256(t.data)
+		}
 	}
 	t.state = "compute"
 	r.compute[t.rank] = t
+	if r.config.Workload == "reducescatter" {
+		r.result.Ranks[t.rank].ReductionContributions++
+	}
 	if t.direct {
 		t.usedDirect = true
 		r.result.Ranks[t.rank].DirectAccesses++
@@ -634,8 +650,17 @@ func (r *runner) finishRank(rank int, duration float64, checksum hash.Hash) {
 	// Canonical order is independent of completion ordering. The digest represents
 	// verified remote chunk payloads, not a native NCCL receive-buffer layout.
 	if r.config.Functional {
-		for _, t := range r.reads[rank] {
-			_, _ = checksum.Write(t.digest[:])
+		if r.config.Workload == "reducescatter" {
+			start, end := reduceShard(rank, int(r.plan.Count()), r.config.Ranks)
+			for index := uint64(start); index < uint64(end); index++ {
+				acc := r.reduceData[rank][index]
+				_, _ = checksum.Write(acc)
+				m.ReducedChunks++
+			}
+		} else {
+			for _, t := range r.reads[rank] {
+				_, _ = checksum.Write(t.digest[:])
+			}
 		}
 	}
 }
@@ -659,24 +684,44 @@ func (r *runner) finishDevices(duration float64) {
 	}
 }
 
+func reduceShard(rank, chunks, ranks int) (int, int) {
+	return rank * chunks / ranks, (rank + 1) * chunks / ranks
+}
+
 func (r *runner) makeReads(rank int) {
 	c := r.config
 	plan := r.plan
 	layout := r.layout
+	if c.Workload == "reducescatter" {
+		start, end := reduceShard(rank, int(plan.Count()), c.Ranks)
+		r.reduceData[rank] = make(map[uint64][]byte)
+		order, _ := bench.RemotePublicationOrder(rank, c.Ranks)
+		for index := uint64(start); index < uint64(end); index++ {
+			chunk, _ := plan.Chunk(index)
+			r.reduceData[rank][index] = r.source(rank, chunk)
+			for _, producer := range order {
+				location, _ := layout.RankChunk(producer, chunk)
+				r.reads[rank] = append(r.reads[rank], &task{rank: rank, producer: producer, chunk: index,
+					location: location, state: "waiting", slot: -1, reuse: c.reuseFor(index)})
+			}
+		}
+		return
+	}
 	if c.Workload == "allgather" || rank == 1 {
 		order, _ := bench.RemotePublicationOrder(rank, c.Ranks)
 		if c.Workload == "producer_consumer" {
 			order = []int{0}
 		}
 		for index := uint64(0); index < plan.Count(); index++ {
+			reuse := c.reuseFor(index)
 			for _, producer := range order {
 				chunk, _ := plan.Chunk(index)
 				location, _ := layout.RankChunk(producer, chunk)
 				r.reads[rank] = append(r.reads[rank], &task{rank: rank, producer: producer, chunk: index,
 					location: location, state: "waiting", slot: -1,
 					direct: c.Tiering == "direct" || c.Tiering == "promote" ||
-						(c.Tiering == "reuse" && c.ReuseCount <= c.PromotionThreshold),
-					reuse: c.ReuseCount})
+						(c.Tiering == "reuse" && reuse <= c.PromotionThreshold),
+					reuse: reuse})
 			}
 		}
 	}

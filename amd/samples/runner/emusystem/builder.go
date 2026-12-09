@@ -12,6 +12,7 @@ import (
 	"github.com/sarchlab/akita/v5/timing"
 	"github.com/sarchlab/mgpusim/v5/amd/arch"
 	"github.com/sarchlab/mgpusim/v5/amd/driver"
+	"github.com/sarchlab/mgpusim/v5/amd/emu"
 	"github.com/sarchlab/mgpusim/v5/amd/samples/runner/emusystem/emugpu"
 )
 
@@ -27,6 +28,7 @@ type Builder struct {
 	log2PageSize uint64
 	debugISA     bool
 	archType     arch.Type
+	profiler     emu.MemoryProfiler
 }
 
 // MakeBuilder creates a new Builder with default parameters.
@@ -65,6 +67,12 @@ func (b Builder) WithDebugISA() Builder {
 // WithArchitecture sets the GPU architecture for emulation.
 func (b Builder) WithArchitecture(archType arch.Type) Builder {
 	b.archType = archType
+	return b
+}
+
+// WithMemoryProfiler reports translated emulation accesses to profiler.
+func (b Builder) WithMemoryProfiler(profiler emu.MemoryProfiler) Builder {
+	b.profiler = profiler
 	return b
 }
 
@@ -107,7 +115,8 @@ func (b Builder) createGPUBuilder(
 		WithPageTable(pageTable).
 		WithLog2PageSize(b.log2PageSize).
 		WithStorage(storage).
-		WithArchitecture(b.archType)
+		WithArchitecture(b.archType).
+		WithMemoryProfiler(b.profiler)
 
 	if b.debugISA {
 		gpuBuilder = gpuBuilder.WithISADebugging()

@@ -45,3 +45,15 @@ func BenchmarkTieringPromote(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkReduceScatter(b *testing.B) {
+	c := benchmarkConfig()
+	c.Workload = "reducescatter"
+	c.Tiering = "stage"
+	b.ReportAllocs()
+	for range b.N {
+		if _, err := Run(c, false); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

@@ -14,6 +14,7 @@ import (
 	"github.com/sarchlab/mgpusim/v5/amd/benchmarks"
 	"github.com/sarchlab/mgpusim/v5/amd/driver"
 	"github.com/sarchlab/mgpusim/v5/amd/samples/runner/emusystem"
+	"github.com/sarchlab/mgpusim/v5/amd/samples/runner/memtrace"
 	"github.com/sarchlab/mgpusim/v5/amd/samples/runner/timingconfig"
 	"github.com/sarchlab/mgpusim/v5/amd/sampling"
 )
@@ -37,13 +38,22 @@ type Runner struct {
 	ArchType         arch.Type
 	GPUType          string
 
-	GPUIDs     []int
-	benchmarks []benchmarks.Benchmark
+	GPUIDs      []int
+	benchmarks  []benchmarks.Benchmark
+	memProfiler *memtrace.Profiler
 }
 
 // Init initializes the platform simulate
 func (r *Runner) Init() *Runner {
 	r.parseFlag()
+
+	if *memTracing {
+		if r.Timing {
+			log.Printf("-trace-mem is only supported on the emulation platform")
+		} else {
+			r.memProfiler = memtrace.New(*memTraceLineBytes)
+		}
+	}
 
 	log.SetFlags(log.Llongfile | log.Ldate | log.Ltime)
 
@@ -92,6 +102,10 @@ func (r *Runner) buildEmuPlatform() {
 		WithSimulation(r.simulation).
 		WithNumGPUs(r.GPUIDs[len(r.GPUIDs)-1]).
 		WithArchitecture(r.ArchType)
+
+	if r.memProfiler != nil {
+		b = b.WithMemoryProfiler(r.memProfiler)
+	}
 
 	if *isaDebug {
 		b = b.WithDebugISA()
@@ -177,6 +191,14 @@ func (r *Runner) Run() {
 	// order-sensitive metrics (e.g. cache req_average_latency) come out
 	// non-deterministic.
 	r.Driver().WaitForEngineIdle()
+
+	if r.memProfiler != nil {
+		if err := r.memProfiler.Write(*memTraceOutput, *memTraceChunks); err != nil {
+			log.Printf("memory trace: %v", err)
+		} else {
+			log.Printf("memory trace: wrote %s", *memTraceOutput)
+		}
+	}
 
 	if r.reporter != nil {
 		r.reporter.report()

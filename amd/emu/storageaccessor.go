@@ -14,11 +14,27 @@ type StorageAccessor interface {
 	Write(pid vm.PID, vAddr uint64, data []byte)
 }
 
+// MemoryAccess is one translated access observed by a StorageAccessor.
+// Physical is the storage address after page translation and conversion.
+type MemoryAccess struct {
+	PID      vm.PID
+	Virtual  uint64
+	Physical uint64
+	Size     uint64
+	Write    bool
+}
+
+// MemoryProfiler receives translated accesses from a StorageAccessor.
+type MemoryProfiler interface {
+	Record(MemoryAccess)
+}
+
 type storageAccessorImpl struct {
 	storage       *mem.Storage
 	addrConverter mem.AddressConverter
 	pageTable     vm.PageTable
 	log2PageSize  uint64
+	profiler      MemoryProfiler
 }
 
 func (a *storageAccessorImpl) Read(pid vm.PID, vAddr, byteSize uint64) []byte {
@@ -49,6 +65,8 @@ func (a *storageAccessorImpl) Read(pid vm.PID, vAddr, byteSize uint64) []byte {
 		if a.addrConverter != nil {
 			storageAddr = a.addrConverter.ConvertExternalToInternal(pAddr)
 		}
+
+		a.record(pid, currVAddr, storageAddr, sizeToRead, false)
 
 		d, err := a.storage.Read(storageAddr, sizeToRead)
 		if err != nil {
@@ -88,6 +106,8 @@ func (a *storageAccessorImpl) Write(pid vm.PID, vAddr uint64, data []byte) {
 			storageAddr = a.addrConverter.ConvertExternalToInternal(pAddr)
 		}
 
+		a.record(pid, currVAddr, storageAddr, sizeToWrite, true)
+
 		err := a.storage.Write(storageAddr, data[offset:offset+sizeToWrite])
 		if err != nil {
 			log.Panic(err)
@@ -106,10 +126,31 @@ func NewStorageAccessor(
 	log2PageSize uint64,
 	addrConverter mem.AddressConverter,
 ) StorageAccessor {
+	return NewStorageAccessorWithProfiler(storage, pageTable, log2PageSize, addrConverter, nil)
+}
+
+// NewStorageAccessorWithProfiler creates a StorageAccessor that reports each
+// translated access to profiler. A nil profiler is allowed.
+func NewStorageAccessorWithProfiler(
+	storage *mem.Storage,
+	pageTable vm.PageTable,
+	log2PageSize uint64,
+	addrConverter mem.AddressConverter,
+	profiler MemoryProfiler,
+) StorageAccessor {
 	a := new(storageAccessorImpl)
 	a.storage = storage
 	a.addrConverter = addrConverter
 	a.pageTable = pageTable
 	a.log2PageSize = log2PageSize
+	a.profiler = profiler
 	return a
+}
+
+func (a *storageAccessorImpl) record(pid vm.PID, virtual, physical, size uint64, write bool) {
+	if a.profiler == nil {
+		return
+	}
+	a.profiler.Record(MemoryAccess{PID: pid, Virtual: virtual, Physical: physical,
+		Size: size, Write: write})
 }
