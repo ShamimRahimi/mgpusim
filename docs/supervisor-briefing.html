@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b57d0">
+<meta name="color-scheme" content="light dark">
+<title>CXL-CCL Research Briefing</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #17202a; --muted: #5b6773; --card: #f4f7fb;
+  --border: #d8e0e8; --accent: #0b57d0; --accent-soft: #e8f0fe;
+  --code-bg: #eef2f6; --table-head: #e8eef6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1419; --fg: #e8edf2; --muted: #a6b3c0; --card: #171e26;
+    --border: #2a3540; --accent: #8ab4f8; --accent-soft: #1a2a44;
+    --code-bg: #1b232c; --table-head: #1c2732;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  font-size: 17px; line-height: 1.58;
+}
+main { max-width: 820px; margin: 0 auto; padding: 22px 16px 90px; }
+h1 { font-size: clamp(1.65rem, 5vw, 2.2rem); line-height: 1.18; letter-spacing: -0.02em; margin: 0 0 6px; }
+h2 { font-size: 1.3rem; line-height: 1.25; margin: 2.1rem 0 .7rem; padding-top: .55rem; border-top: 1px solid var(--border); }
+h3 { font-size: 1.08rem; line-height: 1.3; margin: 1.45rem 0 .45rem; }
+p { margin: .65rem 0; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 1.7rem 0; }
+blockquote {
+  margin: 1rem 0; padding: .8rem .95rem; border-left: 4px solid var(--accent);
+  background: var(--accent-soft); border-radius: 0 10px 10px 0;
+}
+blockquote p { margin: .2rem 0; }
+ul, ol { padding-left: 1.35rem; }
+li { margin: .3rem 0; }
+code { background: var(--code-bg); padding: .12em .35em; border-radius: 5px; font-size: .9em; }
+pre {
+  background: var(--code-bg); padding: .9rem; border-radius: 10px; overflow-x: auto;
+  -webkit-overflow-scrolling: touch; border: 1px solid var(--border);
+}
+pre code { background: none; padding: 0; white-space: pre; }
+table {
+  width: 100%; border-collapse: collapse; margin: .9rem 0 1.2rem;
+  font-size: .88rem; display: block; overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+th, td { border: 1px solid var(--border); padding: .5rem .55rem; text-align: left; vertical-align: top; }
+th { background: var(--table-head); font-weight: 650; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--card) 62%, transparent); }
+.nav {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 12px 14px; margin: 18px 0 22px;
+}
+.nav summary { cursor: pointer; font-weight: 650; color: var(--accent); }
+.nav ul { margin: .5rem 0 0; }
+.nav li { margin: .2rem 0; }
+.meta { color: var(--muted); font-size: .93rem; margin: 0 0 14px; }
+.badge {
+  display: inline-block; background: var(--accent-soft); color: var(--accent);
+  border: 1px solid var(--border); border-radius: 999px; padding: .15rem .55rem;
+  font-size: .78rem; font-weight: 600; margin: 0 .25rem .3rem 0;
+}
+.print {
+  margin: 0 0 16px; padding: .55rem .85rem; border-radius: 10px;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+  font: inherit; font-weight: 650;
+}
+@media print {
+  body { font-size: 11pt; background: #fff; color: #000; }
+  main { max-width: none; padding: 0; }
+  h2 { page-break-after: avoid; }
+  table, pre, blockquote { page-break-inside: avoid; }
+  .nav, .print { display: none; }
+  a { color: #000; }
+}
+</style>
+</head>
+<body>
+<main>
+<div class="meta"><span class="badge">CXL-CCL</span><span class="badge">ICS 2026</span><span class="badge">cxl-ccl · implementation through fd402fa1</span></div>
+<button class="print" onclick="window.print()">Print / Save PDF</button>
+<h1 id="cxl-ccl-research-briefing">CXL-CCL Research Briefing</h1>
+<p><strong>Answers for my supervisor · implementation · benchmarks · results</strong></p>
+<p>Prepared 10 December 2026 · branch <code>cxl-ccl</code> · latest commit <code>fd402fa1</code></p>
+<hr />
+<h2 id="one-minute-summary">One-minute summary</h2>
+<p>We started from the CXL-CCL paper (ICS 2026), which uses a CXL shared-memory pool for cross-node GPU collectives. The paper always copies received data into GPU HBM before compute. This work asks the next question:</p>
+<blockquote>
+<p><strong>When should the GPU stage CXL data into HBM, and when can it consume CXL data directly?</strong></p>
+</blockquote>
+<details class="nav"><summary>Contents</summary>
+<div class="toc">
+<ul>
+<li><a href="#one-minute-summary">One-minute summary</a></li>
+<li><a href="#1-the-paper-and-the-question">1. The paper and the question</a></li>
+<li><a href="#2-supervisor-questions-answered">2. Supervisor questions, answered</a><ul>
+<li><a href="#q1-when-hbm-is-full-does-the-gpu-read-from-cxl-memory">Q1. When HBM is full, does the GPU read from CXL memory?</a></li>
+<li><a href="#q2-which-is-faster-cpu-memory-gpu-memory-or-cxl-memory">Q2. Which is faster: CPU memory, GPU memory, or CXL memory?</a></li>
+<li><a href="#q3-access-to-cpu-memory-or-access-to-cxl-memory">Q3. Access to CPU memory or access to CXL memory?</a></li>
+<li><a href="#q4-for-one-time-data-can-the-gpu-access-cxl-directly-and-promote-only-after-a-threshold">Q4. For one-time data, can the GPU access CXL directly and promote only after a threshold?</a></li>
+<li><a href="#q5-can-data-move-directly-from-cxl-to-cache-instead-of-hbm">Q5. Can data move directly from CXL to cache instead of HBM?</a></li>
+<li><a href="#q6-how-do-the-three-papers-combine">Q6. How do the three papers combine?</a></li>
+</ul>
+</li>
+<li><a href="#3-what-i-implemented">3. What I implemented</a><ul>
+<li><a href="#31-hbm-residency-and-tiering">3.1 HBM residency and tiering</a></li>
+<li><a href="#32-reducescatter">3.2 ReduceScatter</a></li>
+<li><a href="#33-real-benchmark-reuse-profiler">3.3 Real benchmark reuse profiler</a></li>
+</ul>
+</li>
+<li><a href="#4-benchmark-results">4. Benchmark results</a><ul>
+<li><a href="#41-synthetic-tiering-sweep">4.1 Synthetic tiering sweep</a></li>
+<li><a href="#42-vectoradd-256256-real-mgpusim-run">4.2 VectorAdd 256×256 (real MGPUSim run)</a></li>
+<li><a href="#43-polybench-gemm-6464-real-mgpusim-run">4.3 PolyBench GEMM 64×64 (real MGPUSim run)</a></li>
+<li><a href="#44-reducescatter-vs-allgather">4.4 ReduceScatter vs AllGather</a></li>
+<li><a href="#45-go-microbenchmarks">4.5 Go microbenchmarks</a></li>
+</ul>
+</li>
+<li><a href="#5-code-added">5. Code added</a><ul>
+<li><a href="#research-model">Research model</a></li>
+<li><a href="#real-memory-profiling">Real memory profiling</a></li>
+<li><a href="#benchmarks-and-data">Benchmarks and data</a></li>
+</ul>
+</li>
+<li><a href="#6-validation">6. Validation</a></li>
+<li><a href="#7-limits-and-next-steps">7. Limits and next steps</a><ul>
+<li><a href="#limits">Limits</a></li>
+<li><a href="#next-steps">Next steps</a></li>
+</ul>
+</li>
+<li><a href="#8-reproduce">8. Reproduce</a></li>
+<li><a href="#9-commits-and-branch">9. Commits and branch</a></li>
+<li><a href="#10-one-sentence-conclusion">10. One-sentence conclusion</a></li>
+</ul>
+</div>
+
+</details>
+<p>I implemented and benchmarked:</p>
+<ol>
+<li><strong>HBM residency + tiering</strong>: <code>stage</code>, <code>direct</code>, <code>reuse</code>, and <code>promote</code> receive policies.</li>
+<li><strong>ReduceScatter</strong>: a staged reduction path with per-rank output shards.</li>
+<li><strong>Real benchmark reuse profiling</strong>: a working <code>-trace-mem</code> profiler and two whole-kernel profiles from VectorAdd and PolyBench GEMM.</li>
+</ol>
+<p>The strongest result: under tight HBM, promotion is <strong>21.2% faster</strong> than stage-with-fallback in the synthetic sweep, <strong>34.2% faster</strong> with VectorAdd reuse, and <strong>38.0% faster</strong> with GEMM reuse. Direct CXL consumption is <strong>1.86–1.99× slower</strong> when data is reused, which confirms that high-reuse data should be staged.</p>
+<p>These are architecture-model predictions, not CXL hardware measurements.</p>
+<hr />
+<h2 id="1-the-paper-and-the-question">1. The paper and the question</h2>
+<p><strong>CXL-CCL: Inter-Node Collective GPU-Communication Using a CXL Shared Memory Pool</strong> (ICS 2026, DOI <code>10.1145/3797905.3807846</code>).</p>
+<p>The paper:</p>
+<ul>
+<li>maps a CXL pool through DAX and pins it for GPU DMA;</li>
+<li>interleaves collective data across CXL devices;</li>
+<li>chunks messages and overlaps publication with retrieval;</li>
+<li>uses per-chunk Doorbell semaphores instead of heavyweight locks.</li>
+</ul>
+<p>The critical detail for our work: <strong>the GPU does not load directly from CXL memory</strong>. The path is:</p>
+<pre><code class="language-text">producer HBM → CXL pool (cudaMemcpy D2H)
+consumer CXL pool → receive buffer in HBM (cudaMemcpy H2D)
+GPU kernel reads HBM
+</code></pre>
+<p>That is why the supervisor's questions matter: if HBM is full, or if data is used only once, unconditional staging may be wasteful.</p>
+<hr />
+<h2 id="2-supervisor-questions-answered">2. Supervisor questions, answered</h2>
+<h3 id="q1-when-hbm-is-full-does-the-gpu-read-from-cxl-memory">Q1. When HBM is full, does the GPU read from CXL memory?</h3>
+<p><strong>Not automatically.</strong> HBM is not a cache; it is the GPU's physical memory.</p>
+<ul>
+<li>Normal CUDA allocation fails with out-of-memory when HBM is full.</li>
+<li>Unified Memory can migrate pages to host memory on demand, but that is page-fault driven and platform-dependent.</li>
+<li>Frameworks often offload weights/KV cache explicitly to CPU memory or storage.</li>
+<li>CXL-CCL uses the pool as a <strong>DMA communication buffer</strong>, not as transparent HBM overflow.</li>
+<li>Direct GPU load from CXL would require a CXL.mem path or peer-to-peer mapping that current GPUs generally do not expose.</li>
+</ul>
+<p>In our model, HBM capacity is now explicit (<code>hbm_bytes</code>). If a staged chunk does not fit, it falls back to direct service and reports a capacity fallback. This is a safe simulation behavior, not an OS page policy.</p>
+<h3 id="q2-which-is-faster-cpu-memory-gpu-memory-or-cxl-memory">Q2. Which is faster: CPU memory, GPU memory, or CXL memory?</h3>
+<p>There is no single order; it depends on who accesses it and whether latency or bandwidth matters.</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Direct access</th>
+<th>Typical latency</th>
+<th>Typical bandwidth</th>
+<th>Capacity</th>
+<th>Sharing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPU HBM</td>
+<td>GPU loads/stores</td>
+<td>hundreds of ns</td>
+<td>~1–3 TB/s per GPU</td>
+<td>40–80 GB</td>
+<td>GPU-private</td>
+</tr>
+<tr>
+<td>Local CPU DRAM</td>
+<td>CPU</td>
+<td>~80–220 ns (paper: 214 ns)</td>
+<td>hundreds of GB/s per socket</td>
+<td>hundreds of GB–TB</td>
+<td>host-coherent</td>
+</tr>
+<tr>
+<td>CXL pool</td>
+<td>CPU via DAX; GPU via DMA/P2P</td>
+<td><strong>658 ns</strong> in the paper (~3.1× local DRAM)</td>
+<td><strong>~20 GB/s</strong> per CXL device/GPU DMA</td>
+<td>768 GB in the paper, scalable</td>
+<td>shared across hosts; not fully coherent</td>
+</tr>
+</tbody>
+</table>
+<p>Ordering:</p>
+<ul>
+<li><strong>CPU load latency:</strong> local DRAM is faster than CXL.</li>
+<li><strong>GPU compute:</strong> HBM is much faster than anything remote.</li>
+<li><strong>GPU bulk copy:</strong> HBM internal paths are much faster than PCIe/CXL.</li>
+<li><strong>Capacity and sharing:</strong> CXL pool wins.</li>
+</ul>
+<p>CXL is not “faster memory.” It is a larger, shared, higher-latency tier.</p>
+<h3 id="q3-access-to-cpu-memory-or-access-to-cxl-memory">Q3. Access to CPU memory or access to CXL memory?</h3>
+<ul>
+<li><strong>CPU thread:</strong> local CPU DRAM is faster (214 ns vs 658 ns).</li>
+<li><strong>GPU DMA:</strong> both go over PCIe. Local CPU DRAM is likely faster per GPU because it avoids the CXL switch hop and may use a wider link. CXL is better for multi-host sharing and aggregate capacity.</li>
+<li><strong>Remote CPU memory:</strong> requires RDMA/network; CXL can be better there because it avoids the network stack.</li>
+</ul>
+<p>So the answer depends on locality and sharing, not just the device name.</p>
+<h3 id="q4-for-one-time-data-can-the-gpu-access-cxl-directly-and-promote-only-after-a-threshold">Q4. For one-time data, can the GPU access CXL directly and promote only after a threshold?</h3>
+<p>This is a good idea, and it is <strong>not in the CXL-CCL paper</strong>. The paper always stages.</p>
+<p>I implemented it as four receive policies:</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stage</code></td>
+<td>Existing CXL-CCL: copy every chunk into HBM.</td>
+</tr>
+<tr>
+<td><code>direct</code></td>
+<td>Never allocate HBM; every compute access reads CXL.</td>
+</tr>
+<tr>
+<td><code>reuse</code></td>
+<td>Serve low-reuse chunks direct; stage high-reuse chunks.</td>
+</tr>
+<tr>
+<td><code>promote</code></td>
+<td>Start direct; after <code>promotion_threshold</code> accesses, copy to HBM if capacity allows.</td>
+</tr>
+</tbody>
+</table>
+<p>What the results show:</p>
+<ul>
+<li>For one-shot data, direct saves HBM footprint but does <strong>not</strong> reduce time much; the CXL link dominates either way.</li>
+<li>For reused data, direct is much slower. High-reuse data should be staged.</li>
+<li>Promotion is useful under HBM pressure when reuse is not known in advance.</li>
+<li>Direct consumption assumes a direct CXL access path that current GPUs generally do not provide. The model is an architecture study, not a hardware measurement.</li>
+</ul>
+<h3 id="q5-can-data-move-directly-from-cxl-to-cache-instead-of-hbm">Q5. Can data move directly from CXL to cache instead of HBM?</h3>
+<p>Not on current hardware, but it is a valid research direction.</p>
+<ul>
+<li>GPU L2 is on-chip SRAM and is not a DMA destination.</li>
+<li>CXL.mem is host-managed; CXL.cache lets a device cache host memory, not the other way around.</li>
+<li>A direct CXL→L2 path would require GPU CXL.mem support, a CXL Type-2 accelerator, or a memory-side cache in the CXL device/switch.</li>
+<li>If such a path exists, sector-level fetches and prefetching become important; otherwise it over-fetches and thrashes L2.</li>
+</ul>
+<p>Future work: model a CXL→L2 fill path, a CXL memory-side cache, and sector-granular fetches. NetCrafter's trimming/sectored-cache ideas and Snake's prefetching are relevant here.</p>
+<h3 id="q6-how-do-the-three-papers-combine">Q6. How do the three papers combine?</h3>
+<ul>
+<li><strong>CXL-CCL</strong> solves collective placement and synchronization.</li>
+<li><strong>Snake</strong> solves intra-GPU prefetching and latency hiding.</li>
+<li><strong>NetCrafter</strong> solves traffic reduction and prioritization on constrained networks.</li>
+</ul>
+<p>The missing layer is:</p>
+<blockquote>
+<p><strong>When to keep data in CXL, when to stage it in HBM, and how collective semantics and reuse drive that decision.</strong></p>
+</blockquote>
+<p>That is the layer this work starts to implement. The next steps are near-memory reduction, a CXL→L2/sector path, and connecting the full MGPUSim CU/L1/L2 timing hierarchy.</p>
+<hr />
+<h2 id="3-what-i-implemented">3. What I implemented</h2>
+<h3 id="31-hbm-residency-and-tiering">3.1 HBM residency and tiering</h3>
+<ul>
+<li><code>hbm_bytes</code>: per-rank HBM budget for received chunks.</li>
+<li>Residency tracking: peak, mean, utilization.</li>
+<li><code>direct_chunks</code>, <code>staged_chunks</code>, <code>direct_accesses</code>, <code>staged_accesses</code>.</li>
+<li><code>promotions</code>, <code>capacity_fallbacks</code>.</li>
+<li>Payload verification for every policy.</li>
+<li>New Go benchmarks and unit tests.</li>
+</ul>
+<h3 id="32-reducescatter">3.2 ReduceScatter</h3>
+<ul>
+<li><code>workload=reducescatter</code>.</li>
+<li>Output chunks partitioned contiguously across ranks.</li>
+<li>Each rank seeds its accumulator with its local contribution.</li>
+<li>Remote contributions are reduced only after staging.</li>
+<li>Functional verification uses byte-wise XOR for deterministic results.</li>
+<li><code>reduced_chunks</code> and <code>reduction_contributions</code> metrics.</li>
+<li>Direct/reuse/promote rejected because near-memory reduction is not implemented.</li>
+</ul>
+<h3 id="33-real-benchmark-reuse-profiler">3.3 Real benchmark reuse profiler</h3>
+<ul>
+<li>Wired the previously unused <code>-trace-mem</code> flag.</li>
+<li>Added a profiler at the emulation storage accessor.</li>
+<li>Records translated reads/writes per 64-byte line.</li>
+<li>Emits per-chunk reuse profiles.</li>
+<li>Added <code>experiments/cxlccl/reuse_trace.py</code> for existing <code>.traceg</code> traces.</li>
+<li>Added committed VectorAdd and PolyBench GEMM profiles.</li>
+</ul>
+<hr />
+<h2 id="4-benchmark-results">4. Benchmark results</h2>
+<h3 id="41-synthetic-tiering-sweep">4.1 Synthetic tiering sweep</h3>
+<p>Setup: 3 ranks, 6 CXL devices, 64 KiB per producer, 8 chunks, 1,000 ns compute per access, 1 DMA channel, 4 staging slots.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Reuse</th>
+<th>HBM</th>
+<th>Policy</th>
+<th style="text-align: right;">End-to-end</th>
+<th style="text-align: right;">vs stage</th>
+<th style="text-align: right;">Peak HBM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>tight/roomy</td>
+<td>stage</td>
+<td style="text-align: right;">19,768.534 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">24,576 B</td>
+</tr>
+<tr>
+<td style="text-align: right;">1</td>
+<td>tight/roomy</td>
+<td>direct/reuse/promote</td>
+<td style="text-align: right;">19,768.534 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;"><strong>0 B</strong></td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>roomy</td>
+<td>stage</td>
+<td style="text-align: right;">67,768.534 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>roomy</td>
+<td>direct</td>
+<td style="text-align: right;">117,472.675 ns</td>
+<td style="text-align: right;">1.7334× slower</td>
+<td style="text-align: right;">0 B</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>roomy</td>
+<td>stage</td>
+<td style="text-align: right;">131,768.534 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>roomy</td>
+<td>direct</td>
+<td style="text-align: right;">245,684.141 ns</td>
+<td style="text-align: right;">1.8645× slower</td>
+<td style="text-align: right;">0 B</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>tight</td>
+<td>stage</td>
+<td style="text-align: right;">209,507.766 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B (33 fallbacks)</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>tight</td>
+<td><strong>promote</strong></td>
+<td style="text-align: right;"><strong>165,031.966 ns</strong></td>
+<td style="text-align: right;"><strong>0.7877×</strong></td>
+<td style="text-align: right;"><strong>8,192 B</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Key result:</strong> tight HBM + high reuse → promotion is <strong>21.2% lower</strong> than stage-with-fallback and uses 75% less peak HBM.</p>
+<h3 id="42-vectoradd-256256-real-mgpusim-run">4.2 VectorAdd 256×256 (real MGPUSim run)</h3>
+<p>Measured reuse: about <strong>16 accesses per 64-byte line</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>HBM</th>
+<th>End-to-end</th>
+<th style="text-align: right;">vs stage</th>
+<th style="text-align: right;">Peak HBM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stage</td>
+<td>roomy</td>
+<td>265,768.537 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B</td>
+</tr>
+<tr>
+<td>direct</td>
+<td>roomy</td>
+<td>515,373.494 ns</td>
+<td style="text-align: right;">1.9392× slower</td>
+<td style="text-align: right;">0 B</td>
+</tr>
+<tr>
+<td>reuse</td>
+<td>roomy</td>
+<td>265,768.537 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B</td>
+</tr>
+<tr>
+<td>promote</td>
+<td>roomy</td>
+<td>298,571.947 ns</td>
+<td style="text-align: right;">1.1234× slower</td>
+<td style="text-align: right;">8,192 B</td>
+</tr>
+<tr>
+<td>stage</td>
+<td>tight</td>
+<td>453,554.168 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B (36 fallbacks)</td>
+</tr>
+<tr>
+<td><strong>promote</strong></td>
+<td><strong>tight</strong></td>
+<td><strong>298,571.947 ns</strong></td>
+<td style="text-align: right;"><strong>0.6583×</strong></td>
+<td style="text-align: right;"><strong>8,192 B</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Promotion is <strong>34.2% lower</strong> than stage-with-fallback.</p>
+<h3 id="43-polybench-gemm-6464-real-mgpusim-run">4.3 PolyBench GEMM 64×64 (real MGPUSim run)</h3>
+<p>Measured reuse: about <strong>64 accesses per 64-byte line</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>HBM</th>
+<th>End-to-end</th>
+<th style="text-align: right;">vs stage</th>
+<th style="text-align: right;">Peak HBM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stage</td>
+<td>roomy</td>
+<td>827,768.537 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B</td>
+</tr>
+<tr>
+<td>direct</td>
+<td>roomy</td>
+<td>1,644,768.850 ns</td>
+<td style="text-align: right;">1.9870× slower</td>
+<td style="text-align: right;">0 B</td>
+</tr>
+<tr>
+<td>reuse</td>
+<td>roomy</td>
+<td>827,768.537 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B</td>
+</tr>
+<tr>
+<td>promote</td>
+<td>roomy</td>
+<td>860,571.948 ns</td>
+<td style="text-align: right;">1.0397× slower</td>
+<td style="text-align: right;">8,192 B</td>
+</tr>
+<tr>
+<td>stage</td>
+<td>tight</td>
+<td>1,389,106.232 ns</td>
+<td style="text-align: right;">1.0000×</td>
+<td style="text-align: right;">32,768 B (36 fallbacks)</td>
+</tr>
+<tr>
+<td><strong>promote</strong></td>
+<td><strong>tight</strong></td>
+<td><strong>860,571.948 ns</strong></td>
+<td style="text-align: right;"><strong>0.6195×</strong></td>
+<td style="text-align: right;"><strong>8,192 B</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Promotion is <strong>38.0% lower</strong> than stage-with-fallback.</p>
+<h3 id="44-reducescatter-vs-allgather">4.4 ReduceScatter vs AllGather</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Ranks</th>
+<th style="text-align: right;">Chunks</th>
+<th>Workload</th>
+<th style="text-align: right;">End-to-end</th>
+<th style="text-align: right;">Remote chunks</th>
+<th style="text-align: right;">Reduced chunks</th>
+<th style="text-align: right;">Contributions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">8</td>
+<td>AllGather</td>
+<td style="text-align: right;">19,768.534 ns</td>
+<td style="text-align: right;">48</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">8</td>
+<td>ReduceScatter</td>
+<td style="text-align: right;">13,502.711 ns</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8</td>
+<td>AllGather</td>
+<td style="text-align: right;">56,628.928 ns</td>
+<td style="text-align: right;">240</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8</td>
+<td><strong>ReduceScatter</strong></td>
+<td style="text-align: right;"><strong>23,525.149 ns</strong></td>
+<td style="text-align: right;"><strong>40</strong></td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">40</td>
+</tr>
+</tbody>
+</table>
+<p>ReduceScatter moves only the owned shard: 40 remote contributions instead of 240 at six ranks.</p>
+<h3 id="45-go-microbenchmarks">4.5 Go microbenchmarks</h3>
+<p>Small-config runs on the development machine; use for relative regression checks only.</p>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th style="text-align: right;">Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BenchmarkTieringStage</code></td>
+<td style="text-align: right;">~317 µs/op</td>
+</tr>
+<tr>
+<td><code>BenchmarkTieringDirect</code></td>
+<td style="text-align: right;">~562 µs/op</td>
+</tr>
+<tr>
+<td><code>BenchmarkTieringPromote</code></td>
+<td style="text-align: right;">~347 µs/op</td>
+</tr>
+<tr>
+<td><code>BenchmarkReduceScatter</code></td>
+<td style="text-align: right;">~119 µs/op</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="5-code-added">5. Code added</h2>
+<h3 id="research-model">Research model</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>amd/timing/cxlccl/research/config.go</code></td>
+<td>Tiering, HBM, reuse, promotion, reuse profiles</td>
+</tr>
+<tr>
+<td><code>metrics.go</code></td>
+<td>HBM, direct/staged, promotion, reduction metrics</td>
+</tr>
+<tr>
+<td><code>model.go</code></td>
+<td>Tiering state machine, capacity fallback, ReduceScatter</td>
+</tr>
+<tr>
+<td><code>model_test.go</code></td>
+<td>Payload, policy, HBM, promotion, ReduceScatter tests</td>
+</tr>
+<tr>
+<td><code>model_bench_test.go</code></td>
+<td>Tiering and ReduceScatter Go benchmarks</td>
+</tr>
+</tbody>
+</table>
+<h3 id="real-memory-profiling">Real memory profiling</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>amd/emu/storageaccessor.go</code></td>
+<td>Optional profiler hook on translated accesses</td>
+</tr>
+<tr>
+<td><code>amd/samples/runner/memtrace/profiler.go</code></td>
+<td>Per-line access profiler and JSON output</td>
+</tr>
+<tr>
+<td><code>amd/samples/runner/memtrace/profiler_test.go</code></td>
+<td>Profiler tests</td>
+</tr>
+<tr>
+<td><code>amd/samples/runner/runner.go</code></td>
+<td>Wires <code>-trace-mem</code> into the runner</td>
+</tr>
+<tr>
+<td><code>amd/samples/runner/flag.go</code></td>
+<td>Trace output/chunk/line flags</td>
+</tr>
+<tr>
+<td><code>emusystem/</code>, <code>emugpu/</code> builders</td>
+<td>Profiler plumbing</td>
+</tr>
+</tbody>
+</table>
+<h3 id="benchmarks-and-data">Benchmarks and data</h3>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>experiments/cxlccl/tiering.py</code></td>
+<td>Tiering sweep, optional real reuse profile</td>
+</tr>
+<tr>
+<td><code>experiments/cxlccl/reduce_scatter.py</code></td>
+<td>ReduceScatter/AllGather sweep</td>
+</tr>
+<tr>
+<td><code>experiments/cxlccl/reuse_trace.py</code></td>
+<td><code>.traceg</code> reuse extractor</td>
+</tr>
+<tr>
+<td><code>experiments/cxlccl/reuse-profiles/</code></td>
+<td>VectorAdd/GEMM and trace profiles</td>
+</tr>
+<tr>
+<td><code>experiments/cxlccl/results/tiering/</code></td>
+<td>Synthetic sweep</td>
+</tr>
+<tr>
+<td><code>experiments/cxlccl/results/tiering-vectoradd/</code></td>
+<td>Real VectorAdd sweep</td>
+</tr>
+<tr>
+<td><code>experiments/cxlccl/results/tiering-gemm/</code></td>
+<td>Real GEMM sweep</td>
+</tr>
+<tr>
+<td><code>experiments/cxlccl/results/reducescatter/</code></td>
+<td>Reduction sweep</td>
+</tr>
+<tr>
+<td><code>docs/cxl-ccl-tiering.md</code></td>
+<td>Tiering analysis</td>
+</tr>
+<tr>
+<td><code>docs/cxl-ccl-reduce-scatter.md</code></td>
+<td>Reduction path</td>
+</tr>
+<tr>
+<td><code>docs/cxl-ccl-model.md</code></td>
+<td>Updated model scope</td>
+</tr>
+<tr>
+<td><code>docs/cxl-ccl-results.md</code></td>
+<td>Updated results</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="6-validation">6. Validation</h2>
+<ul>
+<li><code>go test -race</code> passes for the research model, memtrace, <code>amd/benchmarks/cxlccl</code>, and <code>amd/timing/cxlccl</code>.</li>
+<li><code>golangci-lint</code> reports <strong>0 issues</strong> for the changed research, memtrace, runner, and <code>amd/emu</code> packages.</li>
+<li>Every tiering policy produces the same payload digest as the staged baseline.</li>
+<li>ReduceScatter verifies every remote contribution and output shard.</li>
+<li>Both real benchmarks ran through the emulation platform and wrote reuse profiles.</li>
+<li>The sweeps record source hashes and Git state in <code>provenance.json</code>.</li>
+</ul>
+<hr />
+<h2 id="7-limits-and-next-steps">7. Limits and next steps</h2>
+<h3 id="limits">Limits</h3>
+<ul>
+<li>Results are model predictions, not CXL hardware measurements.</li>
+<li>Direct CXL consumption assumes a hardware path current GPUs generally do not provide.</li>
+<li>The memory profiler runs on the emulation platform, not the timing CU/L1/L2 hierarchy.</li>
+<li>ReduceScatter uses XOR for functional verification, not floating-point reduction.</li>
+<li>HBM eviction/page migration is not modeled; full HBM falls back to direct.</li>
+<li>The promotion threshold is workload-dependent.</li>
+</ul>
+<h3 id="next-steps">Next steps</h3>
+<ol>
+<li>Near-memory reduction for ReduceScatter.</li>
+<li>CXL→L2 fill path with sector-level fetches.</li>
+<li>Snake-style prefetching for direct CXL accesses.</li>
+<li>Connect the full MGPUSim CU/L1/L2 timing hierarchy.</li>
+<li>Calibrate CXL latency/bandwidth and HBM pressure against hardware.</li>
+</ol>
+<hr />
+<h2 id="8-reproduce">8. Reproduce</h2>
+<pre><code class="language-sh">cd mgpusim
+
+# Tests
+go test -race -mod=readonly \
+  ./amd/timing/cxlccl/research ./amd/samples/runner/memtrace \
+  ./amd/benchmarks/cxlccl ./amd/timing/cxlccl
+
+# Synthetic tiering
+python3 experiments/cxlccl/tiering.py
+
+# Real reuse profile from a benchmark
+go run ./amd/samples/vectoradd -width 256 -height 256 -trace-mem \
+  -trace-mem-output experiments/cxlccl/reuse-profiles/vectoradd-emu.json \
+  -trace-mem-chunks 8 -disable-rtm
+
+# Tiering with a real profile
+python3 experiments/cxlccl/tiering.py \
+  --reuse-profile experiments/cxlccl/reuse-profiles/vectoradd-emu.json \
+  --output experiments/cxlccl/results/tiering-vectoradd
+
+# ReduceScatter
+python3 experiments/cxlccl/reduce_scatter.py
+</code></pre>
+<hr />
+<h2 id="9-commits-and-branch">9. Commits and branch</h2>
+<p>Branch: <code>cxl-ccl</code><br />
+GitHub: <code>https://github.com/ShamimRahimi/mgpusim/tree/cxl-ccl</code></p>
+<table>
+<thead>
+<tr>
+<th>Commit</th>
+<th>Message</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fd402fa1</code></td>
+<td>Document ReduceScatter and real benchmark reuse profiles</td>
+</tr>
+<tr>
+<td><code>70b19a4b</code></td>
+<td>Add ReduceScatter and real-trace tiering benchmarks</td>
+</tr>
+<tr>
+<td><code>d09370b2</code></td>
+<td>Add staged ReduceScatter and trace-driven reuse profiling</td>
+</tr>
+<tr>
+<td><code>64bdc706</code></td>
+<td>Document CXL-CCL tiering model and benchmark results</td>
+</tr>
+<tr>
+<td><code>eac229fd</code></td>
+<td>Add tiering benchmark sweep and measured results</td>
+</tr>
+<tr>
+<td><code>3467471c</code></td>
+<td>Add HBM residency and reuse-aware CXL tiering</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10-one-sentence-conclusion">10. One-sentence conclusion</h2>
+<blockquote>
+<p>CXL-CCL always stages received data in HBM; this work shows when that is unnecessary, implements reuse-aware staging and a staged ReduceScatter path, and uses real benchmark reuse profiles to demonstrate that promotion under HBM pressure is materially better than unconditional staging while direct CXL consumption is only attractive for low-reuse or capacity-bound data.</p>
+</blockquote>
+<div class="nav" style="margin-top:2rem">
+<strong>Document source</strong><br>
+<span class="meta">Generated from <code>docs/supervisor-briefing.md</code>. On iPhone, open this file in Safari; use the Print button or Share → Print → Save to Files for a PDF.</span>
+</div>
+</main>
+</body>
+</html>

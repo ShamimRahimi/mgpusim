@@ -24,6 +24,8 @@ debug
 .ropeproject
 __pycache__
 *.html
+# Standalone mobile briefing generated from docs/supervisor-briefing.md.
+!docs/supervisor-briefing.html
 # Committed MI300X calibration dashboard assets (served from gh-pages).
 !gpu_perf_scripts/calibration/web/*.html
 _bench_*
