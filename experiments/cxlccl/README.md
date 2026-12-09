@@ -30,3 +30,22 @@ the intermediate validation run. `results/final/`
 contains the sweep after whole-pool producer placement, analytical checks and
 configuration allocation bounds. Interpret each using its own configuration and
 source hashes. See [results analysis](../../docs/cxl-ccl-results.md).
+
+## Tiering benchmark
+
+The tiering sweep compares `stage`, `direct`, `reuse`, and `promote` receive
+policies with an explicit per-rank HBM budget and reuse count. It verifies that
+every policy produces the staged baseline's payload digest and reports HBM
+residency, direct accesses, promotions and capacity fallbacks.
+
+```sh
+python3 experiments/cxlccl/tiering.py
+```
+
+Outputs are written to `experiments/cxlccl/results/tiering/`. The analysis and
+the measured crossover are in [the tiering study](../../docs/cxl-ccl-tiering.md).
+The Go microbenchmarks are:
+
+```sh
+go test -mod=readonly -run '^$' -bench 'BenchmarkTiering' ./amd/timing/cxlccl/research
+```

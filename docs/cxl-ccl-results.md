@@ -124,6 +124,35 @@ a validated reproduction.
    buffer-driven slowdowns. All current transfers are eventually consumed, so
    wasted-prefetch counts are zero by workload construction.
 
+## Tiering follow-up: stage, direct, reuse and promote
+
+A separate 32-row sweep now varies HBM residency and reuse for the receive path.
+It uses three ranks, six devices, 64 KiB per producer, eight chunks, 1,000 ns
+compute per access, one DMA channel per direction, four staging slots, and tight
+(32 KiB) or roomy (64 KiB) HBM per rank. All policies matched the staged
+baseline's payload digest. Full details are in
+[the tiering study](cxl-ccl-tiering.md).
+
+- **One-shot data (`reuse_count=1`)**: stage, direct, reuse, and promote all
+  finish at 19,768.534 ns. Direct/reuse/promote use **0 B peak HBM** versus
+  24,576 B for staging. This is a capacity win, not a speedup.
+- **High reuse, roomy HBM (`reuse_count=8`)**: staging finishes at 131,768.534 ns;
+  direct is 1.8645× slower at 245,684.141 ns; the static reuse policy matches
+  staging. Repeated CXL reads are expensive, so high-reuse chunks should stay in
+  HBM.
+- **High reuse, tight HBM (`reuse_count=8`)**: always-staging with capacity
+  fallback finishes at 209,507.766 ns (33 fallbacks); promotion finishes at
+  165,031.966 ns, **21.2% lower**, with 8,192 B peak HBM instead of 32,768 B.
+  Promotion avoids both full-HBM residency and repeated direct reads.
+- **Static reuse classification**: `reuse` matches direct for low reuse and
+  staging for high reuse, with no promotion copy cost. It is the low-risk policy
+  when tensor lifetime is known.
+
+These are model predictions under explicit assumptions, not hardware
+measurements. Direct CXL consumption assumes a direct access path that current
+GPUs generally do not provide. HBM eviction is not modeled; full HBM causes a
+direct fallback rather than a page-migration policy.
+
 ## Next research steps
 
 Calibrate GPU DMA startup and directional throughput against measured transfer

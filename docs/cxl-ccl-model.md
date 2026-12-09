@@ -8,25 +8,30 @@ are unchanged. The API migration is intentionally deferred.
 ## Scope and source
 
 Start with [the repository audit](cxl-ccl-audit.md). The primary design source is
-[the authors' arXiv v3 paper](https://arxiv.org/html/2602.22457v3), particularly
-Sections 4.3-4.5 and Figure 6. The final ACM PDF was inaccessible; equivalence
-between the final paper and this author version has not been independently
-verified. The user approved choosing the implementation route with fewer future
-integration problems. The research path therefore uses the working dependency,
-keeps placement independent of Akita APIs, and leaves the old engine intact.
+the ICS'26 paper, *CXL-CCL: Inter-Node Collective GPU-Communication Using a CXL
+Shared Memory Pool* (DOI `10.1145/3797905.3807846`). This model was originally
+implemented against [the authors' arXiv v3](https://arxiv.org/html/2602.22457v3),
+particularly Sections 4.3-4.5 and Figure 6. The camera-ready ICS'26 PDF is now
+available; the placement equations and chunk ordering used here are unchanged,
+but a line-by-line comparison with the camera-ready version remains future work.
+The research path uses the working dependency, keeps placement independent of
+Akita APIs, and leaves the old engine intact.
 
 The runnable prototype supports producer-consumer and AllGather-style remote
-contributions. It has an eager baseline, a bounded eager comparison, and optional
-compute-aware look-ahead. It covers direct HBM-to-pool-to-HBM movement, device and
-switch contention, independent directional DMA channels, generation reuse,
-Doorbell visibility timing, HBM allocation and compute overlap.
+contributions. It has an eager baseline, a bounded eager comparison, optional
+compute-aware look-ahead, and reuse-aware HBM tiering. It covers direct
+HBM-to-pool-to-HBM movement, device and switch contention, independent
+directional DMA channels, generation reuse, Doorbell visibility timing, HBM
+residency and compute overlap. See [the tiering study](cxl-ccl-tiering.md).
 
 Not implemented here: ReduceScatter or numerical reduction, the paper's
 Naive/Aggregate ablations, a real InfiniBand transport, CUDA/kernel execution,
 CXL.cache, driver-command integration, full-system cache invalidation, protocol
-packet overhead, failures/cancellation, or checkpoint/restore of the research
-handler. These are follow-up changes, not implicit capabilities of this model.
-The older transfer-engine tests still exercise real MGPUSim driver buffers.
+packet overhead, failures/cancellation, HBM eviction, or checkpoint/restore of
+the research handler. These are follow-up changes, not implicit capabilities of
+this model. Direct CXL consumption is an architecture assumption, not a claim
+that current GPUs can load from a CXL Type-3 pool. The older transfer-engine
+tests still exercise real MGPUSim driver buffers.
 
 ## Code and ownership
 
@@ -158,6 +163,23 @@ one slot and enough bytes are reserved for it before issuing future work. This
 prevents delayed-producer cases from deadlocking behind speculative occupancy.
 Task identity and state prevent duplicate transfers within a generation.
 
+## Tiering: stage, direct, reuse and promote
+
+`tiering=stage` is the paper-style baseline: every READY chunk is copied into
+HBM and remains resident until its final compute access. `tiering=direct` does
+not allocate HBM; each compute access reads the chunk from CXL, with
+`direct_latency_ns`. `tiering=reuse` uses the known `reuse_count`: it serves
+chunks directly when `reuse_count <= promotion_threshold` and stages the rest.
+`tiering=promote` starts direct and, after `promotion_threshold` accesses,
+attempts to copy the chunk into HBM for the remaining accesses. If `hbm_bytes`
+cannot hold it, the chunk stays direct and the rank reports a capacity fallback.
+
+`hbm_bytes` is a per-rank residency budget, separate from the staging-slot and
+staging-byte budgets. `reuse_count=1`, `tiering=stage` preserves the original
+timing. The model does not evict unrelated HBM data; capacity fallback is a
+deadlock-safe behavior, not an operating-system page policy. The sweep and
+measured tradeoffs are in [the tiering study](cxl-ccl-tiering.md).
+
 `compute_ns` is a serial abstract stage per receiver. Zero is allowed. The
 baseline is allowed to overlap eager DMA with this computation too. Therefore
 prefetch can only change scheduling, pressure and occupancy; its added value
@@ -218,6 +240,14 @@ when that GPU has DMA active; it is not device power-idle time.
 - Late: speculative DMA still active at first demand. A candidate not yet issued
   is a demand miss, not a late prefetch. Equal-time completions may be neither
   early nor late depending on the event state at first demand.
+- Tiering: `direct_chunks`/`staged_chunks` count chunks that ever used the direct
+  or staged path; a promoted chunk can appear in both. `direct_accesses` and
+  `staged_accesses` count compute accesses. `promotions` counts successful
+  direct-to-HBM promotions; `capacity_fallbacks` counts stage/promotion requests
+  that could not obtain HBM and stayed direct.
+- HBM residency: `peak_hbm_bytes`, `mean_hbm_bytes`, and `hbm_utilization` use
+  `hbm_bytes` as the per-rank denominator; utilization is zero when the
+  denominator is zero.
 - Wasted: issued speculative chunks never consumed. Current workloads consume
   everything, so wasted count must be zero; cancellation is not modeled.
 - Occupancy: allocation includes in-flight, resident and IN_USE bytes/slots;
