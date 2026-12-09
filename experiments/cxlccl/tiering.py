@@ -22,7 +22,7 @@ def command(*args):
     return subprocess.check_output(args, cwd=ROOT, text=True).strip()
 
 
-def scenarios(base):
+def scenarios(base, profile):
     chunk_bytes = (base["message_bytes"] + base["chunk_count"] - 1) // base["chunk_count"]
     tight = chunk_bytes * base["staging_slots"]
     roomy = tight * 2
@@ -31,6 +31,12 @@ def scenarios(base):
             yield (f"reuse{reuse}-{capacity}",
                    dict(base, reuse_count=reuse, promotion_threshold=2,
                         hbm_bytes=hbm_bytes))
+    if profile:
+        name = Path(profile["source_trace"]).stem
+        for capacity, hbm_bytes in [("tight", tight), ("roomy", roomy)]:
+            yield (f"trace-{name}-{capacity}",
+                   dict(base, reuse_count=1, reuse_counts=profile["reuse_counts"],
+                        promotion_threshold=2, hbm_bytes=hbm_bytes))
 
 
 def rows_for(scenario, config, result):
@@ -40,6 +46,7 @@ def rows_for(scenario, config, result):
         row = {
             "scenario": scenario,
             "tiering": config["tiering"],
+            "reuse_profile": "trace" if config.get("reuse_counts") else "scalar",
             "reuse_count": config["reuse_count"],
             "promotion_threshold": config["promotion_threshold"],
             "hbm_bytes": config["hbm_bytes"],
@@ -63,6 +70,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path,
                         default=Path(__file__).parent / "results" / "tiering")
+    parser.add_argument("--reuse-profile", type=Path,
+                        help="JSON reuse profile from reuse_trace.py or -trace-mem")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     targets = [args.output / name for name in
@@ -75,16 +84,17 @@ def main():
         "working_tree": command("git", "status", "--short"),
         "go": command("go", "version"),
         "python": platform.python_version(),
-        "command": "python3 experiments/cxlccl/tiering.py",
+        "command": "python3 experiments/cxlccl/tiering.py" +
+                   (f" --reuse-profile {args.reuse_profile}" if args.reuse_profile else ""),
         "source_sha256": {},
     }
     for folder in ["amd/benchmarks/cxlccl", "amd/timing/cxlccl/research",
-                   "amd/samples/cxlccl"]:
+                   "amd/samples/cxlccl", "amd/samples/runner/memtrace"]:
         for path in sorted((ROOT / folder).glob("*.go")):
             provenance["source_sha256"][str(path.relative_to(ROOT))] = \
                 hashlib.sha256(path.read_bytes()).hexdigest()
-    provenance["source_sha256"]["experiments/cxlccl/tiering.py"] = \
-        hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    for path in ["experiments/cxlccl/tiering.py", "experiments/cxlccl/reuse_trace.py"]:
+        provenance["source_sha256"][path] = hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
 
     rows = []
     with tempfile.TemporaryDirectory(prefix="cxl-ccl-tiering-") as temp:
@@ -96,8 +106,16 @@ def main():
                     devices=6, message_bytes=65536, chunk_count=8,
                     functional=True, iterations=1, staging_slots=4,
                     staging_bytes=65536)
+        profile = None
+        if args.reuse_profile:
+            profile = json.loads(args.reuse_profile.read_text())
+            if len(profile["reuse_counts"]) != base["chunk_count"]:
+                raise SystemExit("reuse profile chunk count does not match the benchmark")
+            provenance["reuse_profile"] = str(args.reuse_profile)
+            provenance["source_sha256"][str(args.reuse_profile)] = \
+                hashlib.sha256(args.reuse_profile.read_bytes()).hexdigest()
         with targets[0].open("x") as raw:
-            for scenario, config in scenarios(base):
+            for scenario, config in scenarios(base, profile):
                 reference = None
                 for tiering in TIERS:
                     actual = dict(config, tiering=tiering)
@@ -112,10 +130,9 @@ def main():
                     raw.write(json.dumps({"scenario": scenario, **result}) + "\n")
                     rows.extend(rows_for(scenario, actual, result))
 
-    stage = {(row["reuse_count"], row["hbm_bytes"]): row for row in rows
-             if row["tiering"] == "stage"}
+    stage = {row["scenario"]: row for row in rows if row["tiering"] == "stage"}
     for row in rows:
-        baseline = stage[(row["reuse_count"], row["hbm_bytes"])]
+        baseline = stage[row["scenario"]]
         row["time_vs_stage"] = row["end_to_end_ns"] / baseline["end_to_end_ns"]
         row["hbm_saved_vs_stage"] = baseline["peak_hbm_bytes"] - row["peak_hbm_bytes"]
 

@@ -1,0 +1,7 @@
+{
+  "workload": "reducescatter",
+  "policy": "bounded_eager",
+  "tiering": "stage",
+  "chunk_count": 8,
+  "reuse_count": 1
+}
