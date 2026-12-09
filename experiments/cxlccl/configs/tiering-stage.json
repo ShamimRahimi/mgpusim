@@ -1,0 +1,6 @@
+{
+  "policy": "bounded_eager",
+  "tiering": "stage",
+  "reuse_count": 4,
+  "hbm_bytes": 65536
+}

@@ -55,11 +55,13 @@ def flatten(case, index, result):
     for iteration in result['iterations']:
         ranks = iteration['ranks']
         row = {'case': case, 'scenario_id': index, 'policy': config['policy'],
+               'tiering': config['tiering'], 'reuse_count': config['reuse_count'],
                'prefetch_distance': config['prefetch_distance'],
                'chunk_count': config['chunk_count'], 'compute_ns': config['compute_ns'],
                'message_bytes': config['message_bytes'], 'ranks': config['ranks'],
                'devices': config['devices'], 'dma_channels': config['dma_channels'],
                'switch_bps': config['switch_bps'], 'staging_slots': config['staging_slots'],
+               'hbm_bytes': config['hbm_bytes'],
                'generation': iteration['generation'],
                'collective_ns': iteration['collective_ns'],
                'end_to_end_ns': iteration['end_to_end_ns'],
@@ -67,12 +69,16 @@ def flatten(case, index, result):
                'payload_verified': iteration['payload_verified']}
         for metric in ['idle_ns', 'data_stall_ns', 'read_dma_sum_ns', 'overlap_ns',
                        'prefetch_issued', 'prefetch_completed', 'prefetch_before_demand',
-                       'useful_prefetch', 'late_prefetch', 'wasted_prefetch']:
+                       'useful_prefetch', 'late_prefetch', 'wasted_prefetch',
+                       'direct_chunks', 'staged_chunks', 'direct_accesses',
+                       'staged_accesses', 'promotions', 'capacity_fallbacks']:
             row[metric] = sum(rank[metric] for rank in ranks)
         row['peak_staging_bytes'] = max(rank['peak_staging_bytes'] for rank in ranks)
         row['peak_staging_slots'] = max(rank['peak_staging_slots'] for rank in ranks)
+        row['peak_hbm_bytes'] = max(rank['peak_hbm_bytes'] for rank in ranks)
         row['mean_dma_utilization'] = sum(rank['dma_utilization'] for rank in ranks)/len(ranks)
         row['mean_staging_bytes'] = sum(rank['mean_staging_bytes'] for rank in ranks)/len(ranks)
+        row['mean_hbm_bytes'] = sum(rank['mean_hbm_bytes'] for rank in ranks)/len(ranks)
         chunks = sum(rank['remote_chunks'] for rank in ranks)
         row['prefetch_hit_rate'] = row['prefetch_before_demand']/chunks if chunks else 0
         yield row

@@ -1,0 +1,5 @@
+{
+  "policy": "bounded_eager",
+  "tiering": "direct",
+  "reuse_count": 1
+}

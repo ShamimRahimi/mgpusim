@@ -1,0 +1,7 @@
+{
+  "policy": "bounded_eager",
+  "tiering": "promote",
+  "reuse_count": 4,
+  "promotion_threshold": 2,
+  "hbm_bytes": 65536
+}

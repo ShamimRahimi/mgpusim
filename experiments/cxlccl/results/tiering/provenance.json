@@ -1,0 +1,26 @@
+{
+  "mgpusim_head": "3467471c24eb40a4a5536b08faa09378b4c31fcb",
+  "working_tree": "M docs/cxl-ccl-model.md\n M docs/cxl-ccl-results.md\n M experiments/cxlccl/README.md\n M experiments/cxlccl/run.py\n?? docs/cxl-ccl-tiering.md\n?? experiments/cxlccl.zip\n?? experiments/cxlccl/configs/hbm-full.json\n?? experiments/cxlccl/configs/tiering-direct.json\n?? experiments/cxlccl/configs/tiering-promote.json\n?? experiments/cxlccl/configs/tiering-reuse.json\n?? experiments/cxlccl/configs/tiering-stage.json\n?? experiments/cxlccl/tiering.py",
+  "go": "go version go1.27.0 darwin/arm64",
+  "python": "3.14.6",
+  "command": "python3 experiments/cxlccl/tiering.py",
+  "source_sha256": {
+    "amd/benchmarks/cxlccl/chunklayout.go": "df09f1bfceda3375e69b66b05dd63ff43b8d02b43806a85a35c0e72af2bbb25f",
+    "amd/benchmarks/cxlccl/chunklayout_test.go": "ae822b03c5310e6ddb91d977afc3f937e2105b291bc73d041909f550d2ff97b1",
+    "amd/benchmarks/cxlccl/chunks.go": "ce68db0fc24346196e4888ca2ac2bcdc4e37d7e873e56bb52fb67c1dd5c13b69",
+    "amd/benchmarks/cxlccl/chunks_test.go": "4d850be9fa2eed5412caa72b35353154b805d9884906db9b1f0898aad742c7ee",
+    "amd/benchmarks/cxlccl/generation.go": "ab3f14d48e0403400e0060ff9f4d58aea7a8879c6caf173d991025e96425411e",
+    "amd/benchmarks/cxlccl/layout.go": "a4225e5e498e61d4fa13a67d15b54f55fc58f454e54e6eb6f6d32581ce7ab0ab",
+    "amd/benchmarks/cxlccl/layout_test.go": "94dd618b3dd1cedd0b74ed9e2bd6fc42d8ec36ebabbeb35d2170cc0cdeda86c3",
+    "amd/benchmarks/cxlccl/pool.go": "0747d0c2619b9c73b831dbb96545c17aa93bcce3454c6ee7d44bc229a333a991",
+    "amd/benchmarks/cxlccl/pool_test.go": "fe9da0053699101cac09628660340340beacce5417acd0d89fcf12866e4fe870",
+    "amd/timing/cxlccl/research/config.go": "6944751a067ce236e11e663dc41165899b0c540dfd176b58e58589c336e60827",
+    "amd/timing/cxlccl/research/metrics.go": "398b63a867b21f1534ae2a77015504c54c1077b9ef7eb8481432690065014a1a",
+    "amd/timing/cxlccl/research/model.go": "d449ec2f32557d6c554575041c5595cfa93fe7b84cf7037ad4382bec607e6a22",
+    "amd/timing/cxlccl/research/model_bench_test.go": "7a5e2f2a0f598e5f38370e60854b330b78bbd4d3b91077958a02bd4c1e292e76",
+    "amd/timing/cxlccl/research/model_test.go": "778ab9b00cb8c0c27d7ce6223e9790b4a74b1c4029859e3deba726b6bf78510d",
+    "amd/timing/cxlccl/research/prefetch.go": "e8b938a2dd0fedeb8fb5762253eefa431d73478df979db0d2613e06641ae4a3a",
+    "amd/samples/cxlccl/main.go": "0d417193b21b3b2e0d974659db302f4b8e702f7e99b5c7a0dab14736379807ae",
+    "experiments/cxlccl/tiering.py": "914794de25617e98b87f60c70b4eb02042991890b5adae9bad91ed5a106a7902"
+  }
+}

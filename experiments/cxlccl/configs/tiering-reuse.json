@@ -1,0 +1,6 @@
+{
+  "policy": "bounded_eager",
+  "tiering": "reuse",
+  "reuse_count": 1,
+  "promotion_threshold": 2
+}
