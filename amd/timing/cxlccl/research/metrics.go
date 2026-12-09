@@ -25,6 +25,15 @@ type RankMetrics struct {
 	MeanStagingSlots     float64 `json:"mean_staging_slots"`
 	MeanStagingBytes     float64 `json:"mean_staging_bytes"`
 	RemoteChunks         int     `json:"remote_chunks"`
+	DirectChunks         int     `json:"direct_chunks"`
+	StagedChunks         int     `json:"staged_chunks"`
+	DirectAccesses       int     `json:"direct_accesses"`
+	StagedAccesses       int     `json:"staged_accesses"`
+	Promotions           int     `json:"promotions"`
+	CapacityFallbacks    int     `json:"capacity_fallbacks"`
+	PeakHBMBytes         uint64  `json:"peak_hbm_bytes"`
+	MeanHBMBytes         float64 `json:"mean_hbm_bytes"`
+	HBMUtilization       float64 `json:"hbm_utilization"`
 }
 
 type DeviceMetrics struct {

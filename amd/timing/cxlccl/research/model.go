@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"hash"
 	"math"
 
 	"github.com/sarchlab/akita/v5/mem"
@@ -23,6 +24,10 @@ type task struct {
 	demanded, speculative   bool
 	data                    []byte
 	digest                  [32]byte
+	direct                  bool
+	promote                 bool
+	usedDirect, usedStage   bool
+	reuse, access           int
 }
 type flow struct {
 	task       *task
@@ -59,6 +64,8 @@ type runner struct {
 	err                         error
 	keepTrace                   bool
 	slotArea, byteArea, dmaArea []float64
+	hbmArea                     []float64
+	hbmInUse, hbmPeak           []uint64
 	consumed                    int
 }
 
@@ -77,7 +84,7 @@ func Run(config Config, trace bool) (Result, error) {
 			return Result{}, err
 		}
 	}
-	result := Result{Model: "akita-beta10-fluid-cxl-v1", Config: config}
+	result := Result{Model: "akita-beta10-fluid-cxl-v2", Config: config}
 	for iteration := range config.Iterations {
 		r := newRunner(config, layout, plan, pool, uint64(iteration), trace)
 		r.schedule(0, "start", nil, nil, 0)
@@ -116,6 +123,9 @@ func newRunner(c Config, layout bench.Layout, plan bench.ChunkPlan, pool *bench.
 	r.slotArea = make([]float64, c.Ranks)
 	r.byteArea = make([]float64, c.Ranks)
 	r.dmaArea = make([]float64, c.Ranks)
+	r.hbmArea = make([]float64, c.Ranks)
+	r.hbmInUse = make([]uint64, c.Ranks)
+	r.hbmPeak = make([]uint64, c.Ranks)
 	r.result.Generation = generation
 	r.result.Ranks = make([]RankMetrics, c.Ranks)
 	r.result.Devices = make([]DeviceMetrics, c.Devices)
@@ -129,7 +139,7 @@ func newRunner(c Config, layout bench.Layout, plan bench.ChunkPlan, pool *bench.
 				chunk, _ := plan.Chunk(index)
 				location, _ := layout.RankChunk(rank, chunk)
 				r.writes[rank] = append(r.writes[rank], &task{rank: rank, producer: rank, chunk: index,
-					location: location, write: true, state: "waiting", slot: -1})
+					location: location, write: true, state: "waiting", slot: -1, reuse: 1})
 			}
 		}
 		r.makeReads(rank)
@@ -223,6 +233,7 @@ func (r *runner) advance(dt float64) {
 		m := &r.result.Ranks[rank]
 		r.slotArea[rank] += dt * float64(p.occupied())
 		r.byteArea[rank] += dt * float64(p.Bytes)
+		r.hbmArea[rank] += dt * float64(r.hbmInUse[rank])
 		r.dmaArea[rank] += dt * float64(r.writeActive[rank]+r.readActive[rank])
 		if r.readActive[rank] > 0 {
 			m.ReadDMAUnionNS += dt
@@ -270,7 +281,11 @@ func (r *runner) begin(t *task) {
 func (r *runner) beginFragment(t *task, index int, delay float64) {
 	f := &flow{task: t, fragment: index, left: float64(t.location.Fragments[index].Size)}
 	r.flows = append(r.flows, f)
-	r.schedule(r.now+delay+float64(r.config.AccessLatencyNS), "eligible", t, f, 0)
+	latency := r.config.AccessLatencyNS
+	if t.direct {
+		latency = r.config.DirectLatencyNS
+	}
+	r.schedule(r.now+delay+float64(latency), "eligible", t, f, 0)
 }
 
 func (r *runner) completeFlows() {
@@ -318,18 +333,26 @@ func (r *runner) completeFlows() {
 			r.log("data-written", t)
 			r.schedule(r.now+float64(r.config.DoorbellFlushNS), "visible", t, nil, 0)
 		} else {
-			r.readActive[t.rank]--
-			t.state = "hbm"
-			r.controllers[t.rank].Slots[t.slot].state = ReadyInHBM
-			m := &r.result.Ranks[t.rank]
-			m.ReadDMASumNS += r.now - t.start
-			if t.speculative {
-				m.PrefetchCompleted++
-			}
-			if r.now > r.result.CollectiveNS {
-				r.result.CollectiveNS = r.now
-			}
+			r.completeRead(t)
 		}
+	}
+}
+
+func (r *runner) completeRead(t *task) {
+	r.readActive[t.rank]--
+	if t.direct {
+		t.state = "direct-ready"
+	} else {
+		t.state = "hbm"
+		r.controllers[t.rank].Slots[t.slot].state = ReadyInHBM
+	}
+	m := &r.result.Ranks[t.rank]
+	m.ReadDMASumNS += r.now - t.start
+	if t.speculative {
+		m.PrefetchCompleted++
+	}
+	if r.now > r.result.CollectiveNS {
+		r.result.CollectiveNS = r.now
 	}
 }
 
@@ -400,7 +423,7 @@ func (r *runner) pumpReceiver(rank int) {
 		}
 		r.tryRead(rank, index, current)
 	}
-	if r.compute[rank] == nil && current.state == "hbm" {
+	if r.compute[rank] == nil && (current.state == "hbm" || (current.direct && current.state == "direct-ready")) {
 		r.beginCompute(current)
 	}
 }
@@ -424,7 +447,14 @@ func (r *runner) beginCompute(t *task) {
 	}
 	t.state = "compute"
 	r.compute[t.rank] = t
-	r.controllers[t.rank].Slots[t.slot].state = InUse
+	if t.direct {
+		t.usedDirect = true
+		r.result.Ranks[t.rank].DirectAccesses++
+	} else {
+		t.usedStage = true
+		r.result.Ranks[t.rank].StagedAccesses++
+		r.controllers[t.rank].Slots[t.slot].state = InUse
+	}
 	m := &r.result.Ranks[t.rank]
 	m.DataStallNS += r.now - t.demand
 	if t.speculative {
@@ -438,11 +468,28 @@ func (r *runner) beginCompute(t *task) {
 }
 func (r *runner) endCompute(t *task) {
 	r.log("compute-end", t)
+	t.access++
+	r.compute[t.rank] = nil
+	if t.access < t.reuse {
+		t.demand = r.now
+		if t.direct {
+			if r.config.Tiering == "promote" && t.access >= r.config.PromotionThreshold {
+				t.promote = true
+			}
+			t.state = "available"
+		} else {
+			t.state = "hbm"
+		}
+		return
+	}
 	t.state = "consumed"
 	t.data = nil
-	r.compute[t.rank] = nil
-	r.controllers[t.rank].release(t.slot)
-	r.log("slot-free", t)
+	if !t.direct {
+		p := &r.controllers[t.rank]
+		r.hbmInUse[t.rank] -= p.Slots[t.slot].bytes
+		p.release(t.slot)
+		r.log("slot-free", t)
+	}
 	r.controllers[t.rank].Next++
 	r.consumed++
 }
@@ -542,31 +589,58 @@ func (r *runner) finish() {
 	r.result.EndToEndNS = duration
 	checksum := sha256.New()
 	for rank := range r.config.Ranks {
-		p := &r.controllers[rank]
-		m := &r.result.Ranks[rank]
-		m.IdleNS = duration - m.ComputeNS
-		if duration > 0 {
-			m.DMAUtilization = r.dmaArea[rank] / (float64(2*r.config.DMAChannels) * duration)
-			m.MeanStagingSlots = r.slotArea[rank] / duration
-			m.MeanStagingBytes = r.byteArea[rank] / duration
-		}
-		if m.ComputeNS > 0 {
-			m.OverlapFraction = m.OverlapNS / m.ComputeNS
-		}
-		if m.RemoteChunks > 0 {
-			m.PrefetchHitRate = float64(m.PrefetchBeforeDemand) / float64(m.RemoteChunks)
-		}
-		m.PeakStagingSlots = p.PeakSlots
-		m.PeakStagingBytes = p.PeakBytes
-		m.WastedPrefetch = m.PrefetchIssued - m.UsefulPrefetch
-		// Canonical order is independent of completion ordering. The digest represents
-		// verified remote chunk payloads, not a native NCCL receive-buffer layout.
-		if r.config.Functional {
-			for _, t := range r.reads[rank] {
-				_, _ = checksum.Write(t.digest[:])
-			}
+		r.finishRank(rank, duration, checksum)
+	}
+	r.finishDevices(duration)
+	r.result.PayloadVerified = r.config.Functional
+	if r.config.Functional {
+		r.result.OutputSHA256 = hex.EncodeToString(checksum.Sum(nil))
+	}
+}
+
+func (r *runner) finishRank(rank int, duration float64, checksum hash.Hash) {
+	p := &r.controllers[rank]
+	m := &r.result.Ranks[rank]
+	m.IdleNS = duration - m.ComputeNS
+	if duration > 0 {
+		m.DMAUtilization = r.dmaArea[rank] / (float64(2*r.config.DMAChannels) * duration)
+		m.MeanStagingSlots = r.slotArea[rank] / duration
+		m.MeanStagingBytes = r.byteArea[rank] / duration
+	}
+	if m.ComputeNS > 0 {
+		m.OverlapFraction = m.OverlapNS / m.ComputeNS
+	}
+	if m.RemoteChunks > 0 {
+		m.PrefetchHitRate = float64(m.PrefetchBeforeDemand) / float64(m.RemoteChunks)
+	}
+	m.PeakStagingSlots = p.PeakSlots
+	m.PeakStagingBytes = p.PeakBytes
+	m.PeakHBMBytes = r.hbmPeak[rank]
+	if duration > 0 {
+		m.MeanHBMBytes = r.hbmArea[rank] / duration
+		if r.config.HBMBytes > 0 {
+			m.HBMUtilization = m.MeanHBMBytes / float64(r.config.HBMBytes)
 		}
 	}
+	for _, t := range r.reads[rank] {
+		if t.usedDirect {
+			m.DirectChunks++
+		}
+		if t.usedStage {
+			m.StagedChunks++
+		}
+	}
+	m.WastedPrefetch = m.PrefetchIssued - m.UsefulPrefetch
+	// Canonical order is independent of completion ordering. The digest represents
+	// verified remote chunk payloads, not a native NCCL receive-buffer layout.
+	if r.config.Functional {
+		for _, t := range r.reads[rank] {
+			_, _ = checksum.Write(t.digest[:])
+		}
+	}
+}
+
+func (r *runner) finishDevices(duration float64) {
 	total := uint64(0)
 	for i := range r.result.Devices {
 		d := &r.result.Devices[i]
@@ -582,10 +656,6 @@ func (r *runner) finish() {
 	}
 	if duration > 0 {
 		r.result.SwitchUtilization = float64(total) / (r.config.SwitchBPS * duration / 1e9)
-	}
-	r.result.PayloadVerified = r.config.Functional
-	if r.config.Functional {
-		r.result.OutputSHA256 = hex.EncodeToString(checksum.Sum(nil))
 	}
 }
 
@@ -603,7 +673,10 @@ func (r *runner) makeReads(rank int) {
 				chunk, _ := plan.Chunk(index)
 				location, _ := layout.RankChunk(producer, chunk)
 				r.reads[rank] = append(r.reads[rank], &task{rank: rank, producer: producer, chunk: index,
-					location: location, state: "waiting", slot: -1})
+					location: location, state: "waiting", slot: -1,
+					direct: c.Tiering == "direct" || c.Tiering == "promote" ||
+						(c.Tiering == "reuse" && c.ReuseCount <= c.PromotionThreshold),
+					reuse: c.ReuseCount})
 			}
 		}
 	}
@@ -626,6 +699,13 @@ func freezeFlows(keys [][]int, frozen []bool, residual, capacity []float64, bott
 	return count
 }
 
+func (r *runner) beginRead(t *task) {
+	if t.speculative {
+		r.result.Ranks[t.rank].PrefetchIssued++
+	}
+	r.begin(t)
+}
+
 func (r *runner) tryRead(rank, index int, current *task) {
 	p := &r.controllers[rank]
 	t := r.reads[rank][index]
@@ -633,24 +713,65 @@ func (r *runner) tryRead(rank, index int, current *task) {
 	if future && r.config.Policy == "lookahead" && r.inflightSpec(rank) >= r.config.MaxInflightPrefetches {
 		return
 	}
+	t.speculative = future && r.config.Policy == "lookahead"
+	if t.direct && !t.promote {
+		t.usedDirect = true
+		r.beginRead(t)
+		return
+	}
+	if !r.tryStageRead(rank, index, t, current, future) {
+		return
+	}
+}
+
+// tryStageRead starts a staged read, or falls back to direct when HBM cannot
+// hold the chunk. It returns false only when a non-promotion request should wait
+// for a staging slot to become free.
+func (r *runner) tryStageRead(rank, index int, t, current *task, future bool) bool {
+	p := &r.controllers[rank]
+	// A stage or promotion needs HBM residency in addition to a staging slot.
 	reserve := uint64(0)
-	if future && current.slot < 0 {
+	if future && current.slot < 0 && !current.direct {
 		if len(p.Slots)-p.occupied() <= 1 {
-			return
+			return false
 		}
 		reserve = current.location.Chunk.Size
+	}
+	if r.hbmInUse[rank]+t.location.Chunk.Size > r.config.HBMBytes {
+		if !t.direct || t.promote {
+			r.result.Ranks[rank].CapacityFallbacks++
+		}
+		t.promote = false
+		t.direct = true
+		t.usedDirect = true
+		r.beginRead(t)
+		return true
 	}
 	capacity := r.config.StagingBytes
 	if r.config.Policy == "eager" {
 		capacity = math.MaxUint64
 	}
-	t.slot = p.allocate(index, t.location.Chunk.Size, capacity, reserve)
-	if t.slot < 0 {
-		return
+	slot := p.allocate(index, t.location.Chunk.Size, capacity, reserve)
+	if slot < 0 {
+		if t.promote {
+			r.result.Ranks[rank].CapacityFallbacks++
+			t.promote = false
+			t.direct = true
+			t.usedDirect = true
+			r.beginRead(t)
+			return true
+		}
+		return false
 	}
-	t.speculative = future && r.config.Policy == "lookahead"
-	if t.speculative {
-		r.result.Ranks[rank].PrefetchIssued++
+	t.slot = slot
+	t.direct = false
+	t.usedStage = true
+	if t.promote {
+		t.promote = false
+		r.result.Ranks[rank].Promotions++
 	}
-	r.begin(t)
+	r.hbmInUse[rank] += t.location.Chunk.Size
+	r.hbmPeak[rank] = max(r.hbmPeak[rank], r.hbmInUse[rank])
+	r.beginRead(t)
+	return true
 }

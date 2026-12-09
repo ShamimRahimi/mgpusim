@@ -236,6 +236,8 @@ func TestInvalidConfigRejected(t *testing.T) {
 		func(c *Config) { c.Policy = "lookahead"; c.StagingBytes = 1 },
 		func(c *Config) { c.ProducerDelayNS = []uint64{1} },
 		func(c *Config) { c.MaxEvents = 0 }, func(c *Config) { c.Functional = true; c.MessageBytes = 1 << 30 },
+		func(c *Config) { c.Tiering = "unknown" }, func(c *Config) { c.ReuseCount = 0 },
+		func(c *Config) { c.PromotionThreshold = -1 },
 	} {
 		c := testConfig()
 		change(&c)
@@ -304,5 +306,137 @@ func TestExtraEagerLookaheadSettingsHaveNoEffect(t *testing.T) {
 	second := runTest(t, c, true)
 	if !reflect.DeepEqual(first.Iterations, second.Iterations) {
 		t.Fatal("disabled prefetch changed baseline")
+	}
+}
+
+func TestTieringModesPreservePayloads(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.ReuseCount = 4
+	c.PromotionThreshold = 2
+	c.HBMBytes = 1024
+	c.StagingSlots = 8
+	c.StagingBytes = 1024
+	baseline := runTest(t, c, false).Iterations[0]
+	if !baseline.PayloadVerified {
+		t.Fatal("baseline payload not verified")
+	}
+	for _, tiering := range []string{"direct", "reuse", "promote"} {
+		c.Tiering = tiering
+		got := runTest(t, c, false).Iterations[0]
+		if !got.PayloadVerified || got.OutputSHA256 != baseline.OutputSHA256 {
+			t.Fatalf("payload mismatch with tiering %s", tiering)
+		}
+	}
+}
+
+func TestDirectTieringAvoidsHBM(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.ReuseCount = 3
+	c.Tiering = "direct"
+	direct := runTest(t, c, false).Iterations[0]
+	for _, rank := range direct.Ranks {
+		if rank.PeakHBMBytes != 0 || rank.DirectChunks == 0 || rank.StagedChunks != 0 ||
+			rank.DirectAccesses == 0 || rank.StagedAccesses != 0 {
+			t.Fatalf("direct tiering used HBM: %+v", rank)
+		}
+	}
+	c.Tiering = "stage"
+	staged := runTest(t, c, false).Iterations[0]
+	usedHBM := false
+	for _, rank := range staged.Ranks {
+		if rank.PeakHBMBytes > 0 && rank.StagedChunks > 0 {
+			usedHBM = true
+		}
+	}
+	if !usedHBM {
+		t.Fatal("stage tiering did not use HBM")
+	}
+}
+
+func TestReuseTieringClassifiesByThreshold(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.Tiering = "reuse"
+	c.PromotionThreshold = 2
+	c.ReuseCount = 1
+	low := runTest(t, c, false).Iterations[0]
+	for _, rank := range low.Ranks {
+		if rank.DirectChunks == 0 || rank.StagedChunks != 0 {
+			t.Fatalf("low-reuse chunk was not served directly: %+v", rank)
+		}
+	}
+	c.ReuseCount = 4
+	high := runTest(t, c, false).Iterations[0]
+	for _, rank := range high.Ranks {
+		if rank.StagedChunks == 0 || rank.DirectChunks != 0 {
+			t.Fatalf("high-reuse chunk was not staged: %+v", rank)
+		}
+	}
+	if low.OutputSHA256 != high.OutputSHA256 {
+		t.Fatal("tiering changed output")
+	}
+}
+
+func TestPromoteTieringPromotesAfterThreshold(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.Tiering = "promote"
+	c.ReuseCount = 4
+	c.PromotionThreshold = 2
+	c.HBMBytes = 1024
+	c.StagingSlots = 8
+	c.StagingBytes = 1024
+	result := runTest(t, c, false).Iterations[0]
+	promotions, direct, staged := 0, 0, 0
+	for _, rank := range result.Ranks {
+		promotions += rank.Promotions
+		direct += rank.DirectAccesses
+		staged += rank.StagedAccesses
+	}
+	if promotions == 0 || direct == 0 || staged == 0 {
+		t.Fatalf("promotion not exercised: promotions=%d direct=%d staged=%d", promotions, direct, staged)
+	}
+}
+
+func TestHBMFullFallsBackToDirect(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.Tiering = "stage"
+	c.HBMBytes = 0
+	result := runTest(t, c, false).Iterations[0]
+	fallbacks := 0
+	for _, rank := range result.Ranks {
+		fallbacks += rank.CapacityFallbacks
+		if rank.PeakHBMBytes != 0 {
+			t.Fatal("HBM used despite zero capacity")
+		}
+	}
+	if fallbacks == 0 {
+		t.Fatal("capacity fallback not reported")
+	}
+}
+
+func TestDirectOneShotDoesNotRegressAndHighReusePrefersStage(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.StagingSlots = 8
+	c.StagingBytes = 1024
+	c.HBMBytes = 1024
+	c.ReuseCount = 1
+	stage := runTest(t, c, false).Iterations[0]
+	c.Tiering = "direct"
+	direct := runTest(t, c, false).Iterations[0]
+	if direct.EndToEndNS > stage.EndToEndNS+1e-6 {
+		t.Fatalf("one-shot direct regressed: direct=%g stage=%g", direct.EndToEndNS, stage.EndToEndNS)
+	}
+	c.Tiering = "stage"
+	c.ReuseCount = 8
+	stage = runTest(t, c, false).Iterations[0]
+	c.Tiering = "direct"
+	direct = runTest(t, c, false).Iterations[0]
+	if direct.EndToEndNS <= stage.EndToEndNS {
+		t.Fatalf("high-reuse direct was not slower: direct=%g stage=%g", direct.EndToEndNS, stage.EndToEndNS)
 	}
 }

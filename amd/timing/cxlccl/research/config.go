@@ -13,9 +13,19 @@ import (
 // Config uses byte sizes, bytes/second, and integer nanoseconds. Eager is the
 // paper-style baseline; bounded_eager uses the same staging budget as lookahead.
 // Demand is a diagnostic policy and must not be labeled the original baseline.
+// Tiering selects how received chunks use HBM: stage always copies to HBM,
+// direct never allocates HBM, reuse copies low-reuse chunks directly and stages
+// high-reuse chunks, and promote starts direct then promotes to HBM after
+// PromotionThreshold accesses. ReuseCount is the number of compute accesses to
+// each received chunk in this model; it is not a hardware measurement.
 type Config struct {
 	Workload              string   `json:"workload"`
 	Policy                string   `json:"policy"`
+	Tiering               string   `json:"tiering"`
+	ReuseCount            int      `json:"reuse_count"`
+	PromotionThreshold    int      `json:"promotion_threshold"`
+	HBMBytes              uint64   `json:"hbm_bytes"`
+	DirectLatencyNS       uint64   `json:"direct_latency_ns"`
 	MessageBytes          uint64   `json:"message_bytes"`
 	Ranks                 int      `json:"ranks"`
 	Devices               int      `json:"devices"`
@@ -49,7 +59,9 @@ type Config struct {
 
 // DefaultConfig returns explicit illustrative assumptions, not hardware presets.
 func DefaultConfig() Config {
-	return Config{Workload: "allgather", Policy: "eager", MessageBytes: 65536, Ranks: 3,
+	return Config{Workload: "allgather", Policy: "eager", Tiering: "stage", ReuseCount: 1,
+		PromotionThreshold: 1, HBMBytes: 1 << 40, DirectLatencyNS: 100,
+		MessageBytes: 65536, Ranks: 3,
 		Devices: 6, DeviceBytes: 1 << 30, DoorbellBytes: 65536, BlockBytes: 16384, ChunkCount: 8,
 		ReadBPS: 20e9, WriteBPS: 20e9, DeviceAggregateBPS: 30e9, SwitchBPS: 80e9,
 		GPUReadBPS: 20e9, GPUWriteBPS: 20e9, DMAStartupNS: 500, DoorbellFlushNS: 100,
@@ -91,7 +103,7 @@ func (c Config) validate() (bench.Layout, bench.ChunkPlan, error) {
 		return layout, plan, fmt.Errorf("functional payload bound exceeded; use functional=false for timing-only sweeps")
 	}
 	first, _ := plan.Chunk(0)
-	if c.Policy != "eager" && c.StagingBytes < first.Size {
+	if c.Policy != "eager" && c.Tiering != "direct" && c.StagingBytes < first.Size {
 		return layout, plan, fmt.Errorf("staging bytes cannot hold largest chunk")
 	}
 	if _, err = layout.RankChunk(allocationRanks-1, first); err != nil {
@@ -114,7 +126,7 @@ func (c Config) validateTiming() error {
 		return fmt.Errorf("invalid aggregate bandwidth")
 	}
 	// Leave room for repeated service events in Akita's uint64 picosecond clock.
-	delays := []uint64{c.DMAStartupNS, c.AccessLatencyNS, c.DoorbellFlushNS,
+	delays := []uint64{c.DMAStartupNS, c.AccessLatencyNS, c.DirectLatencyNS, c.DoorbellFlushNS,
 		c.DoorbellRefreshNS, c.PollNS, c.ComputeNS}
 	for _, delay := range append(delays, c.ProducerDelayNS...) {
 		if delay > 1e12 {
@@ -135,6 +147,9 @@ func (c Config) validateWorkload() error {
 	if c.Policy != "eager" && c.Policy != "bounded_eager" && c.Policy != "lookahead" && c.Policy != "demand" {
 		return fmt.Errorf("unknown policy %q", c.Policy)
 	}
+	if c.Tiering != "stage" && c.Tiering != "direct" && c.Tiering != "reuse" && c.Tiering != "promote" {
+		return fmt.Errorf("unknown tiering %q", c.Tiering)
+	}
 	if c.Ranks < 2 || c.Ranks > 256 || c.Iterations < 1 || c.Iterations > 10000 || c.MaxEvents < 1 {
 		return fmt.Errorf("invalid ranks, iterations, or event bound")
 	}
@@ -144,6 +159,9 @@ func (c Config) validateWorkload() error {
 	if c.DMAChannels < 1 || c.DMAChannels > 1024 || c.PrefetchDistance < 0 ||
 		c.StagingSlots < 1 || c.StagingSlots > 100000 || c.MaxInflightPrefetches < 1 {
 		return fmt.Errorf("invalid DMA, prefetch, or staging limit")
+	}
+	if c.ReuseCount < 1 || c.ReuseCount > 10000 || c.PromotionThreshold < 0 {
+		return fmt.Errorf("invalid reuse or promotion threshold")
 	}
 
 	return nil
