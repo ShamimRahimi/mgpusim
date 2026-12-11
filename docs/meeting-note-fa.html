@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b57d0">
+<meta name="color-scheme" content="light dark">
+<title>یادداشت جلسهٔ ۲۰ دقیقه‌ای — CXL-CCL</title>
+<style>
+:root {
+  --bg:#fff; --fg:#15202b; --muted:#5e6b78; --card:#f3f7fb; --border:#d6e0e8;
+  --accent:#0b57d0; --soft:#e8f0fe; --code:#eef2f6;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#0f1419; --fg:#e8edf2; --muted:#a7b5c2; --card:#171e26;
+    --border:#2a3540; --accent:#8ab4f8; --soft:#172a44; --code:#1b232c; }
+}
+* { box-sizing:border-box; }
+body {
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:-apple-system, BlinkMacSystemFont, "Geeza Pro", "Tahoma", "Arial", sans-serif;
+  font-size:15.5px; line-height:1.7; direction:rtl; text-align:right;
+}
+main { max-width:820px; margin:0 auto; padding:18px 16px 70px; }
+h1 { font-size:1.5rem; line-height:1.35; margin:0 0 6px; letter-spacing:-.2px; }
+h2 { font-size:1.13rem; margin:1.45rem 0 .5rem; padding-top:.4rem; border-top:1px solid var(--border); }
+h3 { font-size:1.02rem; margin:1rem 0 .35rem; color:var(--accent); }
+p { margin:.5rem 0; }
+hr { border:0; border-top:1px solid var(--border); margin:1rem 0; }
+blockquote { margin:.85rem 0; padding:.65rem .9rem; border-right:4px solid var(--accent);
+  background:var(--soft); border-radius:10px 0 0 10px; }
+blockquote p { margin:.15rem 0; }
+ul, ol { padding-right:1.25rem; padding-left:0; margin:.4rem 0; }
+li { margin:.2rem 0; }
+code { direction:ltr; unicode-bidi:isolate; display:inline-block; background:var(--code);
+  padding:.05em .3em; border-radius:4px; font-family:ui-monospace, Menlo, monospace; font-size:.85em; }
+table { width:100%; border-collapse:collapse; margin:.65rem 0 .95rem; font-size:.84rem;
+  display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+th, td { border:1px solid var(--border); padding:.42rem .5rem; text-align:right; vertical-align:top; }
+th { background:var(--card); font-weight:700; }
+tbody tr:nth-child(even) { background:color-mix(in srgb, var(--card) 60%, transparent); }
+.meta { color:var(--muted); font-size:.9rem; margin:0 0 10px; }
+.badge { display:inline-block; background:var(--soft); color:var(--accent); border:1px solid var(--border);
+  border-radius:999px; padding:.1rem .5rem; font-size:.76rem; font-weight:700; margin:0 .2rem .25rem 0; }
+.print { margin:0 0 12px; padding:.5rem .8rem; border-radius:10px; border:1px solid var(--accent);
+  background:var(--accent); color:#fff; font:inherit; font-weight:700; }
+@media print {
+  body { font-size:10.2pt; line-height:1.5; background:#fff; color:#000; }
+  main { max-width:none; padding:0; }
+  h2 { page-break-after:avoid; }
+  table, blockquote { page-break-inside:avoid; }
+  .print { display:none; }
+  a { color:#000; }
+}
+</style>
+</head>
+<body>
+<main>
+<div class="meta"><span class="badge">CXL-CCL</span><span class="badge">جلسهٔ ۲۰ دقیقه‌ای</span><span class="badge">۱۱ دسامبر ۲۰۲۶</span></div>
+<button class="print" onclick="window.print()">چاپ / ذخیره PDF</button>
+<h1>یادداشت جلسهٔ ۲۰ دقیقه‌ای — CXL-CCL</h1>
+<p><strong>هدف:</strong> در ۲۰ دقیقه، سؤال‌های اصلی، کارهای انجام‌شده، نتایج benchmark، محدودیت‌ها و قدم بعدی را ساده توضیح بدهم.<br />
+<strong>تاریخ:</strong> ۱۱ دسامبر ۲۰۲۶</p>
+<hr />
+<h2>خلاصهٔ دو دقیقه‌ای (اگر وقت کم شد)</h2>
+<ul>
+<li>کار ما بر پایهٔ مقالهٔ <strong>CXL-CCL</strong> است: GPUها داده‌های collective را از طریق یک <strong>CXL shared memory pool</strong> رد و بدل می‌کنند.</li>
+<li>در مقاله، داده همیشه اول به <strong>HBM</strong> کپی می‌شود. سؤال ما این بود: <strong>آیا همیشه لازم است؟</strong></li>
+<li>سه کار کردیم: مدل ظرفیت HBM + چهار سیاست <code>stage/direct/reuse/promote</code>، پیاده‌سازی <strong>ReduceScatter</strong>، و یک profiler واقعی برای اندازه‌گیری reuse در benchmarkها.</li>
+<li>نتیجه: برای دادهٔ یک‌بارمصرف، <code>direct</code> حافظهٔ HBM را صفر می‌کند ولی زمان را زیاد بهتر نمی‌کند. برای دادهٔ پرتکرار <code>stage</code> بهتر است. زیر فشار HBM، <code>promote</code> حدود <strong>۲۱٪</strong> در مدل، <strong>۳۴٪</strong> در VectorAdd و <strong>۳۸٪</strong> در GEMM بهتر است.</li>
+<li>قدم بعدی: <strong>near-memory reduction</strong>، مسیر <strong>CXL→L2</strong>، و اتصال به مدل کامل حافظهٔ MGPUSim.</li>
+</ul>
+<hr />
+<h2>برنامهٔ ۲۰ دقیقه</h2>
+<table>
+<thead>
+<tr>
+<th>زمان</th>
+<th>موضوع</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>۰–۲</td>
+<td>مسئله و مقاله</td>
+</tr>
+<tr>
+<td>۲–۶</td>
+<td>جواب سؤال‌های شما</td>
+</tr>
+<tr>
+<td>۶–۱۰</td>
+<td>چه چیزی پیاده کردیم</td>
+</tr>
+<tr>
+<td>۱۰–۱۵</td>
+<td>نتایج benchmark</td>
+</tr>
+<tr>
+<td>۱۵–۱۸</td>
+<td>محدودیت‌ها</td>
+</tr>
+<tr>
+<td>۱۸–۲۰</td>
+<td>قدم بعدی و تصمیم‌ها</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>۱) مسئله و مقاله (۲ دقیقه)</h2>
+<p>مقالهٔ <strong>CXL-CCL</strong> می‌گوید به‌جای RDMA، از یک <strong>CXL memory pool</strong> مشترک برای collective communication استفاده کنیم.</p>
+<p>مقاله سه مشکل را حل می‌کند:</p>
+<ul>
+<li>interleaving داده بین چند CXL device؛</li>
+<li>هم‌زمانی write و read با chunking؛</li>
+<li>هم‌زمانی cross-node با <strong>Doorbell</strong> به‌جای lock سنگین.</li>
+</ul>
+<p>نکتهٔ مهم برای ما: در مقاله، GPU مستقیماً از CXL نمی‌خواند. مسیر این است:</p>
+<pre><code class="language-text">HBM تولیدکننده → CXL pool → HBM گیرنده → compute
+</code></pre>
+<p>یعنی همیشه یک کپی به HBM داریم.</p>
+<p>سؤال ما:</p>
+<blockquote>
+<p><strong>آیا برای همهٔ داده‌ها باید این کپی را انجام دهیم؟</strong></p>
+</blockquote>
+<p>سه حالت را بررسی کردیم:</p>
+<ul>
+<li>دادهٔ یک‌بارمصرف؛</li>
+<li>دادهٔ پرتکرار؛</li>
+<li>وقتی HBM تنگ است.</li>
+</ul>
+<hr />
+<h2>۲) جواب سؤال‌های شما (۴ دقیقه)</h2>
+<table>
+<thead>
+<tr>
+<th>سؤال</th>
+<th>جواب ساده</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>وقتی HBM پر شود، GPU از CXL می‌خواند؟</strong></td>
+<td>نه به‌صورت خودکار. HBM حافظهٔ اصلی GPU است، نه cache. در CXL-CCL داده با DMA به HBM کپی می‌شود. خواندن مستقیم از CXL نیاز به مسیر سخت‌افزاری دارد که GPUهای فعلی معمولاً ندارند. در مدل، ظرفیت HBM را explicit کردیم و اگر جا نباشد، fallback به direct می‌شود.</td>
+</tr>
+<tr>
+<td><strong>کدام سریع‌تر است: HBM، CPU memory یا CXL؟</strong></td>
+<td>برای GPU، HBM سریع‌ترین است. برای CPU، local DRAM در مقاله حدود ۲۱۴ns و CXL حدود ۶۵۸ns است. CXL برای ظرفیت و اشتراک خوب است، نه برای کمترین تأخیر. GPU↔CXL در مقاله حدود ۲۰GB/s است.</td>
+</tr>
+<tr>
+<td><strong>دسترسی به CPU memory یا CXL memory؟</strong></td>
+<td>برای CPU، local DRAM سریع‌تر است. برای GPU، هر دو از PCIe می‌آیند؛ local DRAM معمولاً سریع‌تر است، ولی CXL بزرگ‌تر و بین چند host قابل‌اشتراک است. برای حافظهٔ remote، CXL می‌تواند بهتر از RDMA باشد.</td>
+</tr>
+<tr>
+<td><strong>دادهٔ یک‌بارمصرف را مستقیم از CXL بخوانیم؟</strong></td>
+<td>ایدهٔ خوبی است و در مقاله نیست. در مدل به‌صورت <code>direct</code> و <code>promote</code> پیاده شد. برای دادهٔ کم‌تکرار و HBM تنگ مفید است؛ برای دادهٔ پرتکرار، stage بهتر است. روی سخت‌افزار فعلی نیاز به مسیر مستقیم دارد.</td>
+</tr>
+<tr>
+<td><strong>می‌شود CXL→cache بدون HBM؟</strong></td>
+<td>روی سخت‌افزار فعلی نه؛ L2 مقصد DMA نیست و CXL.mem توسط host مدیریت می‌شود. یک جهت تحقیقاتی است: CXL→L2، memory-side cache، و sector-level fetch. NetCrafter و Snake برای این مسیر relevant هستند.</td>
+</tr>
+<tr>
+<td><strong>سه مقاله چطور ترکیب می‌شوند؟</strong></td>
+<td>CXL-CCL لایهٔ collective و synchronization است. Snake پیش‌واکشی داخل GPU است. NetCrafter مدیریت و اولویت‌بندی ترافیک شبکه است. لایهٔ گمشده، <strong>سیاست جای‌گذاری CXL/HBM</strong> است؛ کاری که ما شروع کردیم.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>۳) چه چیزی پیاده کردیم (۴ دقیقه)</h2>
+<h3>الف) مدل HBM و tiering</h3>
+<p>قبلاً فقط یک staging budget داشتیم. حالا داریم:</p>
+<ul>
+<li><code>hbm_bytes</code>: ظرفیت HBM هر rank؛</li>
+<li>چهار سیاست:</li>
+<li><code>stage</code>: همیشه کپی به HBM (رفتار مقاله)؛</li>
+<li><code>direct</code>: هیچ HBM نمی‌گیرد؛ هر access از CXL؛</li>
+<li><code>reuse</code>: کم‌تکرارها direct، پرتکرارها stage؛</li>
+<li><code>promote</code>: اول direct، بعد از threshold به HBM promote می‌کند.</li>
+<li>متریک‌ها: HBM peak/mean، direct/staged access، promotion، capacity fallback.</li>
+<li>همهٔ سیاست‌ها payload یکسان تولید می‌کنند و verify می‌شوند.</li>
+</ul>
+<h3>ب) ReduceScatter</h3>
+<ul>
+<li>هر rank یک shard از output را owns می‌کند.</li>
+<li>local contribution را در accumulator می‌گذارد.</li>
+<li>remote contributionها را بعد از stage شدن reduce می‌کند.</li>
+<li>verification فعلاً byte-wise XOR است، نه floating-point.</li>
+<li>direct/reuse/promote رد می‌شوند، چون near-memory reduction نداریم.</li>
+<li>متریک‌ها: <code>reduced_chunks</code> و <code>reduction_contributions</code>.</li>
+</ul>
+<h3>ج) اندازه‌گیری واقعی reuse</h3>
+<ul>
+<li>فلگ <code>-trace-mem</code> را که قبلاً بی‌استفاده بود وصل کردیم.</li>
+<li>در emulation storage accessor، accessهای ترجمه‌شده را می‌شماریم.</li>
+<li>خروجی: reuse هر chunk بر اساس خط ۶۴ بایتی.</li>
+<li>دو benchmark واقعی اجرا شد:</li>
+<li><strong>VectorAdd 256×256</strong>: reuse ≈ ۱۶؛</li>
+<li><strong>PolyBench GEMM 64×64</strong>: reuse ≈ ۶۴.</li>
+</ul>
+<hr />
+<h2>۴) نتایج (۵ دقیقه)</h2>
+<h3>الف) مدل synthetic</h3>
+<table>
+<thead>
+<tr>
+<th>حالت</th>
+<th>سیاست</th>
+<th>زمان</th>
+<th style="text-align: right;">نسبت به stage</th>
+<th style="text-align: right;">HBM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reuse=1</td>
+<td>stage</td>
+<td>19,768ns</td>
+<td style="text-align: right;">1.00×</td>
+<td style="text-align: right;">24,576B</td>
+</tr>
+<tr>
+<td>reuse=1</td>
+<td>direct/reuse/promote</td>
+<td>19,768ns</td>
+<td style="text-align: right;">1.00×</td>
+<td style="text-align: right;"><strong>0B</strong></td>
+</tr>
+<tr>
+<td>reuse=8</td>
+<td>stage</td>
+<td>131,768ns</td>
+<td style="text-align: right;">1.00×</td>
+<td style="text-align: right;">32,768B</td>
+</tr>
+<tr>
+<td>reuse=8</td>
+<td>direct</td>
+<td>245,684ns</td>
+<td style="text-align: right;">1.86× کندتر</td>
+<td style="text-align: right;">0B</td>
+</tr>
+<tr>
+<td>reuse=8 + HBM تنگ</td>
+<td>stage</td>
+<td>209,508ns</td>
+<td style="text-align: right;">1.00×</td>
+<td style="text-align: right;">32,768B</td>
+</tr>
+<tr>
+<td>reuse=8 + HBM تنگ</td>
+<td><strong>promote</strong></td>
+<td><strong>165,032ns</strong></td>
+<td style="text-align: right;"><strong>0.79×</strong></td>
+<td style="text-align: right;"><strong>8,192B</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>پیام:</strong> یک‌بارمصرف → direct فقط HBM را کم می‌کند؛ پرتکرار → stage بهتر است؛ HBM تنگ → promote حدود ۲۱٪ بهتر است.</p>
+<h3>ب) benchmark واقعی</h3>
+<table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th style="text-align: right;">reuse</th>
+<th style="text-align: right;">stage (HBM تنگ)</th>
+<th style="text-align: right;">promote (HBM تنگ)</th>
+<th style="text-align: right;">بهبود</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VectorAdd 256×256</td>
+<td style="text-align: right;">≈۱۶</td>
+<td style="text-align: right;">453,554ns</td>
+<td style="text-align: right;"><strong>298,572ns</strong></td>
+<td style="text-align: right;"><strong>۳۴.۲٪</strong></td>
+</tr>
+<tr>
+<td>PolyBench GEMM 64×64</td>
+<td style="text-align: right;">≈۶۴</td>
+<td style="text-align: right;">1,389,106ns</td>
+<td style="text-align: right;"><strong>860,572ns</strong></td>
+<td style="text-align: right;"><strong>۳۸.۰٪</strong></td>
+</tr>
+</tbody>
+</table>
+<p>در حالت roomy، direct در VectorAdd حدود ۱.۹۴× و در GEMM حدود ۱.۹۹× کندتر از stage است؛ یعنی برای دادهٔ پرتکرار، direct گزینهٔ خوبی نیست.</p>
+<h3>ج) ReduceScatter</h3>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Ranks</th>
+<th style="text-align: right;">Chunks</th>
+<th>Workload</th>
+<th style="text-align: right;">زمان</th>
+<th style="text-align: right;">Remote contribution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">8</td>
+<td>AllGather</td>
+<td style="text-align: right;">19,768ns</td>
+<td style="text-align: right;">48</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">8</td>
+<td>ReduceScatter</td>
+<td style="text-align: right;">13,503ns</td>
+<td style="text-align: right;">16</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8</td>
+<td>AllGather</td>
+<td style="text-align: right;">56,629ns</td>
+<td style="text-align: right;">240</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">8</td>
+<td><strong>ReduceScatter</strong></td>
+<td style="text-align: right;"><strong>23,525ns</strong></td>
+<td style="text-align: right;"><strong>40</strong></td>
+</tr>
+</tbody>
+</table>
+<p>ReduceScatter فقط shard خودش را می‌خواند؛ در ۶ rank، ۴۰ contribution در برابر ۲۴۰.</p>
+<hr />
+<h2>۵) محدودیت‌ها (۳ دقیقه)</h2>
+<ul>
+<li>نتایج <strong>مدل معماری</strong> هستند، نه اندازه‌گیری روی CXL hardware.</li>
+<li><code>direct</code> فرض می‌کند GPU می‌تواند مستقیم از CXL بخواند؛ GPUهای فعلی معمولاً نمی‌توانند.</li>
+<li>profiler روی <strong>emulation</strong> است، نه مدل کامل CU/L1/L2 timing.</li>
+<li>ReduceScatter فعلاً XOR است، نه floating-point.</li>
+<li>HBM eviction و page migration را مدل نکردیم.</li>
+<li>threshold به workload وابسته است؛ عدد ثابت جهانی نیست.</li>
+</ul>
+<hr />
+<h2>۶) قدم بعدی و تصمیم‌ها (۲ دقیقه)</h2>
+<p>سه گزینه داریم:</p>
+<ol start="۱">
+<li><strong>Near-memory reduction</strong> برای ReduceScatter؛  </li>
+<li><strong>CXL→L2 + sector fetch</strong> و ترکیب با Snake/NetCrafter؛  </li>
+<li><strong>اتصال به مدل کامل CU/L1/L2</strong> و کالیبراسیون با سخت‌افزار.</li>
+</ol>
+<p>پیشنهاد من:</p>
+<blockquote>
+<p>اول near-memory reduction و کامل کردن ReduceScatter، بعد CXL→L2؛ کالیبراسیون را موازی شروع کنیم.</p>
+</blockquote>
+<p>سه سؤالی که از شما دارم:</p>
+<ul>
+<li>برای paper بعدی، کدام مسیر اولویت دارد؟</li>
+<li>آیا نتیجهٔ مدل + trace واقعی برای این مرحله کافی است، یا حتماً اندازه‌گیری سخت‌افزاری لازم است؟</li>
+<li>target venue و timeline چیست؟</li>
+</ul>
+<hr />
+<h2>۷) جملات کلیدی برای گفتن</h2>
+<ul>
+<li>«مقاله همیشه داده را در HBM می‌گذارد؛ سؤال ما این بود که آیا این کار برای همهٔ داده‌ها لازم است.»</li>
+<li>«ما چهار سیاست اضافه کردیم و با benchmark واقعی نشان دادیم reuse بالا باید stage شود.»</li>
+<li>«زیر فشار HBM، promotion حدود ۲۱٪ در مدل و ۳۴–۳۸٪ در benchmark واقعی بهتر است.»</li>
+<li>«ReduceScatter را هم اضافه کردیم، ولی چون reduction نیاز به compute دارد، فعلاً stage اجباری است.»</li>
+<li>«نوآوری اصلی، زیر سؤال بردن stage همیشگی و اتصال semantics collective به tiering است.»</li>
+</ul>
+<hr />
+<h2>۸) اگر سؤال سخت پرسید</h2>
+<table>
+<thead>
+<tr>
+<th>سؤال</th>
+<th>جواب</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«این واقعی است؟»</td>
+<td>traceها واقعی‌اند، ولی CXL hardware نیست؛ مدل معماری است و باید کالیبره شود.</td>
+</tr>
+<tr>
+<td>«چرا direct همیشه بهتر نیست؟»</td>
+<td>چون CXL کندتر از HBM است؛ direct فقط برای reuse کم یا HBM تنگ معنی دارد.</td>
+</tr>
+<tr>
+<td>«چرا ReduceScatter سخت است؟»</td>
+<td>reduction باید روی دادهٔ staged یا near-memory انجام شود؛ direct بدون reduction unit کار نمی‌کند.</td>
+</tr>
+<tr>
+<td>«نوآوری چیست؟»</td>
+<td>زیر سؤال بردن stage همیشگی، سیاست reuse-aware، trace واقعی، و مسیر ReduceScatter.</td>
+</tr>
+<tr>
+<td>«چه چیزی کم است؟»</td>
+<td>کالیبراسیون سخت‌افزار، مدل کامل حافظه، و near-memory reduction.</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>جمع‌بندی یک‌خطی</h2>
+<blockquote>
+<p>CXL-CCL همیشه داده را در HBM می‌گذارد؛ ما نشان دادیم برای دادهٔ یک‌بارمصرف این کار لازم نیست، برای دادهٔ پرتکرار لازم است، و زیر فشار HBM می‌شود با یک سیاست promotion بهتر عمل کرد.</p>
+</blockquote>
+</main>
+</body>
+</html>
