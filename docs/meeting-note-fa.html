@@ -7,51 +7,29 @@
 <meta name="color-scheme" content="light dark">
 <title>یادداشت جلسهٔ ۲۰ دقیقه‌ای — CXL-CCL</title>
 <style>
-:root {
-  --bg:#fff; --fg:#15202b; --muted:#5e6b78; --card:#f3f7fb; --border:#d6e0e8;
-  --accent:#0b57d0; --soft:#e8f0fe; --code:#eef2f6;
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg:#0f1419; --fg:#e8edf2; --muted:#a7b5c2; --card:#171e26;
-    --border:#2a3540; --accent:#8ab4f8; --soft:#172a44; --code:#1b232c; }
-}
+:root { --bg:#fff; --fg:#15202b; --muted:#5e6b78; --card:#f3f7fb; --border:#d6e0e8; --accent:#0b57d0; --soft:#e8f0fe; --code:#eef2f6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1419; --fg:#e8edf2; --muted:#a7b5c2; --card:#171e26; --border:#2a3540; --accent:#8ab4f8; --soft:#172a44; --code:#1b232c; } }
 * { box-sizing:border-box; }
-body {
-  margin:0; background:var(--bg); color:var(--fg);
-  font-family:-apple-system, BlinkMacSystemFont, "Geeza Pro", "Tahoma", "Arial", sans-serif;
-  font-size:15.5px; line-height:1.7; direction:rtl; text-align:right;
-}
+body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system, BlinkMacSystemFont, "Geeza Pro", "Tahoma", "Arial", sans-serif; font-size:15.5px; line-height:1.7; direction:rtl; text-align:right; }
 main { max-width:820px; margin:0 auto; padding:18px 16px 70px; }
 h1 { font-size:1.5rem; line-height:1.35; margin:0 0 6px; letter-spacing:-.2px; }
 h2 { font-size:1.13rem; margin:1.45rem 0 .5rem; padding-top:.4rem; border-top:1px solid var(--border); }
 h3 { font-size:1.02rem; margin:1rem 0 .35rem; color:var(--accent); }
 p { margin:.5rem 0; }
 hr { border:0; border-top:1px solid var(--border); margin:1rem 0; }
-blockquote { margin:.85rem 0; padding:.65rem .9rem; border-right:4px solid var(--accent);
-  background:var(--soft); border-radius:10px 0 0 10px; }
+blockquote { margin:.85rem 0; padding:.65rem .9rem; border-right:4px solid var(--accent); background:var(--soft); border-radius:10px 0 0 10px; }
 blockquote p { margin:.15rem 0; }
 ul, ol { padding-right:1.25rem; padding-left:0; margin:.4rem 0; }
 li { margin:.2rem 0; }
-code { direction:ltr; unicode-bidi:isolate; display:inline-block; background:var(--code);
-  padding:.05em .3em; border-radius:4px; font-family:ui-monospace, Menlo, monospace; font-size:.85em; }
-table { width:100%; border-collapse:collapse; margin:.65rem 0 .95rem; font-size:.84rem;
-  display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+code { direction:ltr; unicode-bidi:isolate; display:inline-block; background:var(--code); padding:.05em .3em; border-radius:4px; font-family:ui-monospace, Menlo, monospace; font-size:.85em; }
+table { width:100%; border-collapse:collapse; margin:.65rem 0 .95rem; font-size:.84rem; display:block; overflow-x:auto; -webkit-overflow-scrolling:touch; }
 th, td { border:1px solid var(--border); padding:.42rem .5rem; text-align:right; vertical-align:top; }
 th { background:var(--card); font-weight:700; }
 tbody tr:nth-child(even) { background:color-mix(in srgb, var(--card) 60%, transparent); }
 .meta { color:var(--muted); font-size:.9rem; margin:0 0 10px; }
-.badge { display:inline-block; background:var(--soft); color:var(--accent); border:1px solid var(--border);
-  border-radius:999px; padding:.1rem .5rem; font-size:.76rem; font-weight:700; margin:0 .2rem .25rem 0; }
-.print { margin:0 0 12px; padding:.5rem .8rem; border-radius:10px; border:1px solid var(--accent);
-  background:var(--accent); color:#fff; font:inherit; font-weight:700; }
-@media print {
-  body { font-size:10.2pt; line-height:1.5; background:#fff; color:#000; }
-  main { max-width:none; padding:0; }
-  h2 { page-break-after:avoid; }
-  table, blockquote { page-break-inside:avoid; }
-  .print { display:none; }
-  a { color:#000; }
-}
+.badge { display:inline-block; background:var(--soft); color:var(--accent); border:1px solid var(--border); border-radius:999px; padding:.1rem .5rem; font-size:.76rem; font-weight:700; margin:0 .2rem .25rem 0; }
+.print { margin:0 0 12px; padding:.5rem .8rem; border-radius:10px; border:1px solid var(--accent); background:var(--accent); color:#fff; font:inherit; font-weight:700; }
+@media print { body { font-size:10.2pt; line-height:1.5; background:#fff; color:#000; } main { max-width:none; padding:0; } h2 { page-break-after:avoid; } table, blockquote { page-break-inside:avoid; } .print { display:none; } a { color:#000; } }
 </style>
 </head>
 <body>
@@ -255,7 +233,12 @@ tbody tr:nth-child(even) { background:color-mix(in srgb, var(--card) 60%, transp
 </tr>
 </tbody>
 </table>
-<p><strong>پیام:</strong> یک‌بارمصرف → direct فقط HBM را کم می‌کند؛ پرتکرار → stage بهتر است؛ HBM تنگ → promote حدود ۲۱٪ بهتر است.</p>
+<p><strong>پیام:</strong></p>
+<ul>
+<li><strong>دادهٔ یک‌بارمصرف:</strong> روش <code>direct</code> مصرف HBM را کم می‌کند، ولی زمان را تقریباً بهتر نمی‌کند.</li>
+<li><strong>دادهٔ پرتکرار:</strong> روش <code>stage</code> بهتر است.</li>
+<li><strong>HBM تنگ:</strong> روش <code>promote</code> حدود ۲۱٪ بهتر از <code>stage</code> است.</li>
+</ul>
 <h3>ب) benchmark واقعی</h3>
 <table>
 <thead>
