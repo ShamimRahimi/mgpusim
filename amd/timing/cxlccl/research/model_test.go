@@ -321,7 +321,7 @@ func TestTieringModesPreservePayloads(t *testing.T) {
 	if !baseline.PayloadVerified {
 		t.Fatal("baseline payload not verified")
 	}
-	for _, tiering := range []string{"direct", "reuse", "promote"} {
+	for _, tiering := range []string{"direct", "reuse", "promote", "oracle"} {
 		c.Tiering = tiering
 		got := runTest(t, c, false).Iterations[0]
 		if !got.PayloadVerified || got.OutputSHA256 != baseline.OutputSHA256 {
@@ -352,6 +352,40 @@ func TestDirectTieringAvoidsHBM(t *testing.T) {
 	}
 	if !usedHBM {
 		t.Fatal("stage tiering did not use HBM")
+	}
+}
+
+func TestOracleNeverStagesOneShotChunks(t *testing.T) {
+	c := testConfig()
+	c.Policy = "bounded_eager"
+	c.Tiering = "oracle"
+	c.ReuseCount = 1
+	cold := runTest(t, c, false).Iterations[0]
+	for _, rank := range cold.Ranks {
+		if rank.DirectChunks == 0 || rank.StagedChunks != 0 || rank.PeakHBMBytes != 0 {
+			t.Fatalf("oracle staged a one-shot chunk: %+v", rank)
+		}
+	}
+	c.ReuseCount = 4
+	hot := runTest(t, c, false).Iterations[0]
+	for _, rank := range hot.Ranks {
+		if rank.StagedChunks == 0 || rank.DirectChunks != 0 {
+			t.Fatalf("oracle did not stage a reused chunk: %+v", rank)
+		}
+	}
+	c.ReuseCount = 0
+	c.ReuseCounts = []int{1, 4, 1, 4}
+	mixed := runTest(t, c, false).Iterations[0]
+	direct, staged := 0, 0
+	for _, rank := range mixed.Ranks {
+		direct += rank.DirectChunks
+		staged += rank.StagedChunks
+	}
+	if direct == 0 || staged == 0 {
+		t.Fatalf("oracle mixed profile did not split paths: direct=%d staged=%d", direct, staged)
+	}
+	if cold.OutputSHA256 != hot.OutputSHA256 || hot.OutputSHA256 != mixed.OutputSHA256 {
+		t.Fatal("oracle tiering changed output")
 	}
 }
 

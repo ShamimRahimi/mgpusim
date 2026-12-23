@@ -725,7 +725,8 @@ func (r *runner) makeReads(rank int) {
 				r.reads[rank] = append(r.reads[rank], &task{rank: rank, producer: producer, chunk: index,
 					location: location, state: "waiting", slot: -1,
 					direct: c.Tiering == "direct" || c.Tiering == "promote" ||
-						(c.Tiering == "reuse" && reuse <= c.PromotionThreshold),
+						(c.Tiering == "reuse" && reuse <= c.PromotionThreshold) ||
+						(c.Tiering == "oracle" && reuse == 1),
 					reuse: reuse})
 			}
 		}

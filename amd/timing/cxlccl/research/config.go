@@ -15,9 +15,10 @@ import (
 // Demand is a diagnostic policy and must not be labeled the original baseline.
 // Tiering selects how received chunks use HBM: stage always copies to HBM,
 // direct never allocates HBM, reuse copies low-reuse chunks directly and stages
-// high-reuse chunks, and promote starts direct then promotes to HBM after
-// PromotionThreshold accesses. ReuseCount is the number of compute accesses to
-// each received chunk in this model; it is not a hardware measurement.
+// high-reuse chunks, promote starts direct then promotes to HBM after
+// PromotionThreshold accesses, and oracle uses known reuse to serve one-shot
+// chunks directly and stage the rest. ReuseCount is the number of compute
+// accesses to each received chunk in this model; it is not a hardware measurement.
 type Config struct {
 	Workload              string   `json:"workload"`
 	Policy                string   `json:"policy"`
@@ -171,7 +172,8 @@ func (c Config) validateWorkload() error {
 	if c.Policy != "eager" && c.Policy != "bounded_eager" && c.Policy != "lookahead" && c.Policy != "demand" {
 		return fmt.Errorf("unknown policy %q", c.Policy)
 	}
-	if c.Tiering != "stage" && c.Tiering != "direct" && c.Tiering != "reuse" && c.Tiering != "promote" {
+	if c.Tiering != "stage" && c.Tiering != "direct" && c.Tiering != "reuse" &&
+		c.Tiering != "promote" && c.Tiering != "oracle" {
 		return fmt.Errorf("unknown tiering %q", c.Tiering)
 	}
 	if c.Ranks < 2 || c.Ranks > 256 || c.Iterations < 1 || c.Iterations > 10000 || c.MaxEvents < 1 {
