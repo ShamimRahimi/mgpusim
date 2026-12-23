@@ -15,7 +15,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-TIERS = ["stage", "direct", "reuse", "promote"]
+TIERS = ["stage", "direct", "reuse", "promote", "oracle"]
 
 
 def command(*args):
