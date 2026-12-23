@@ -73,6 +73,7 @@ def main():
                 raw.write(json.dumps({"scenario": scenario, **result}) + "\n")
                 iteration = result["iterations"][0]
                 ranks = iteration["ranks"]
+                peak = result["peak"]
                 row = {
                     "scenario": scenario,
                     "workload": config["workload"],
@@ -80,6 +81,12 @@ def main():
                     "chunks": config["chunk_count"],
                     "end_to_end_ns": iteration["end_to_end_ns"],
                     "collective_ns": iteration["collective_ns"],
+                    "peak_time_ns": peak["peak_time_ns"],
+                    "compute_bound_ns": peak["compute_bound_ns"],
+                    "comm_bound_ns": peak["comm_bound_ns"],
+                    "peak_bottleneck": peak["bottleneck"],
+                    "peak_throughput_gbps": peak["peak_throughput_gbps"],
+                    "peak_efficiency": iteration["peak_efficiency"],
                     "payload_verified": iteration["payload_verified"],
                     "remote_chunks": sum(r["remote_chunks"] for r in ranks),
                     "reduced_chunks": sum(r["reduced_chunks"] for r in ranks),

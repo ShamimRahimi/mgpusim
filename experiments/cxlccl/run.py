@@ -52,6 +52,7 @@ def scenarios(base, full):
 
 def flatten(case, index, result):
     config = result['config']
+    peak = result['peak']
     for iteration in result['iterations']:
         ranks = iteration['ranks']
         row = {'case': case, 'scenario_id': index, 'policy': config['policy'],
@@ -65,6 +66,12 @@ def flatten(case, index, result):
                'generation': iteration['generation'],
                'collective_ns': iteration['collective_ns'],
                'end_to_end_ns': iteration['end_to_end_ns'],
+               'peak_time_ns': peak['peak_time_ns'],
+               'compute_bound_ns': peak['compute_bound_ns'],
+               'comm_bound_ns': peak['comm_bound_ns'],
+               'peak_bottleneck': peak['bottleneck'],
+               'peak_throughput_gbps': peak['peak_throughput_gbps'],
+               'peak_efficiency': iteration['peak_efficiency'],
                'switch_utilization': iteration['switch_utilization'],
                'payload_verified': iteration['payload_verified']}
         for metric in ['idle_ns', 'data_stall_ns', 'read_dma_sum_ns', 'overlap_ns',

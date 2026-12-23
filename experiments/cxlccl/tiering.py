@@ -41,6 +41,7 @@ def scenarios(base, profile):
 
 def rows_for(scenario, config, result):
     config = result["config"]
+    peak = result["peak"]
     for iteration in result["iterations"]:
         ranks = iteration["ranks"]
         row = {
@@ -53,6 +54,12 @@ def rows_for(scenario, config, result):
             "generation": iteration["generation"],
             "collective_ns": iteration["collective_ns"],
             "end_to_end_ns": iteration["end_to_end_ns"],
+            "peak_time_ns": peak["peak_time_ns"],
+            "compute_bound_ns": peak["compute_bound_ns"],
+            "comm_bound_ns": peak["comm_bound_ns"],
+            "peak_bottleneck": peak["bottleneck"],
+            "peak_throughput_gbps": peak["peak_throughput_gbps"],
+            "peak_efficiency": iteration["peak_efficiency"],
             "payload_verified": iteration["payload_verified"],
             "output_sha256": iteration.get("output_sha256", ""),
         }
