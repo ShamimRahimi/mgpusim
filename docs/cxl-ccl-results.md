@@ -182,6 +182,17 @@ contributions. A six-rank/eight-chunk run moves 40 remote contributions versus
 240 for AllGather and finishes in 23,525.149 ns versus 56,628.928 ns. See
 [the ReduceScatter path](cxl-ccl-reduce-scatter.md).
 
+### Peak-performance baseline
+
+Every result now reports a theoretical lower bound from configured bandwidths
+and compute work: `peak_time_ns`, `compute_bound_ns`, `comm_bound_ns`,
+`peak_throughput_gbps`, `peak_efficiency`, and `bottleneck`. The default
+AllGather configuration has a 16,000 ns compute-bound peak; the staged baseline
+at 19,768.534 ns is at about 80.9% of that peak. With compute disabled, the same
+configuration is switch-bound at 7,372.8 ns. See
+[the peak study](cxl-ccl-peak.md) and
+`experiments/cxlccl/results/peak/`.
+
 ## Next research steps
 
 Calibrate GPU DMA startup and directional throughput against measured transfer

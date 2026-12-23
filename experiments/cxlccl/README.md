@@ -77,6 +77,22 @@ python3 experiments/cxlccl/tiering.py \
 Accel-Sim `.traceg` directories. The shipped `.traceg` files are small fixtures;
 the emulation profiles cover whole vectoradd/GEMM kernels.
 
+## Peak-performance baseline
+
+`-peak` computes the theoretical lower bound for one configuration without
+running the simulation. `experiments/cxlccl/peak.py` sweeps workloads, ranks,
+chunks, bandwidths, reuse, and compute:
+
+```sh
+go run ./amd/samples/cxlccl -config experiments/cxlccl/configs/allgather-baseline.json -peak
+python3 experiments/cxlccl/peak.py
+```
+
+Results go to `experiments/cxlccl/results/peak/`. Every normal result also
+contains `peak` and `peak_efficiency`, and every sweep CSV records
+`peak_time_ns`, `compute_bound_ns`, `comm_bound_ns`, `peak_bottleneck`, and
+`peak_efficiency`. See [the peak study](../../docs/cxl-ccl-peak.md).
+
 ## ReduceScatter
 
 ```sh

@@ -47,6 +47,8 @@ tests still exercise real MGPUSim driver buffers.
 - `amd/timing/cxlccl/research/config.go`: explicit validated parameters.
 - `model.go`: one Akita event handler owns scheduler state, fluid transfers,
   synchronization, compute, and measurement. Single ownership prevents races.
+- `peak.go`: theoretical peak-performance lower bound from configured bandwidths
+  and compute work; see [the peak study](cxl-ccl-peak.md).
 - `prefetch.go`: PrefetchController and internal HBM slot lifecycle.
 - `metrics.go`: typed JSON metrics and optional event traces.
 - `amd/samples/cxlccl/main.go`: strict JSON configuration and output.
@@ -192,6 +194,18 @@ from every remote rank. Contributions are reduced only after staging into HBM;
 Functional verification uses byte-wise XOR, not floating-point arithmetic.
 `reduced_chunks` and `reduction_contributions` report the staged reduction work.
 See [the ReduceScatter path](cxl-ccl-reduce-scatter.md).
+
+## Peak performance baseline
+
+Every result now carries a `peak` object computed from configured bandwidth and
+compute work under ideal steady-state assumptions: perfect load balance, perfect
+read/write/compute overlap, unlimited HBM, and no startup, access latency,
+Doorbell, or protocol overhead. `peak_time_ns` is the minimum achievable time,
+`peak_throughput_gbps` is the aggregate bytes divided by that time,
+`peak_efficiency` is `peak_time_ns / end_to_end_ns`, and `bottleneck` identifies
+compute, switch, device, or GPU. Use `-peak` for a single configuration and
+`experiments/cxlccl/peak.py` for the matrix. See
+[the peak study](cxl-ccl-peak.md).
 
 `compute_ns` is a serial abstract stage per receiver. Zero is allowed. The
 baseline is allowed to overlap eager DMA with this computation too. Therefore
