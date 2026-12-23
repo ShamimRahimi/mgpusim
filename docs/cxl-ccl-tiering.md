@@ -30,6 +30,7 @@ becomes READY.
 | `direct` | Never allocate HBM for received chunks. Every compute access reads the chunk from CXL. This assumes a direct CXL access path exists; the model represents it as a CXL read with `direct_latency_ns`. |
 | `reuse` | Static reuse classification. If `reuse_count <= promotion_threshold`, serve direct; otherwise stage. No promotion cost. |
 | `promote` | Dynamic promotion. Start direct; after `promotion_threshold` compute accesses, copy the chunk into HBM if capacity is available, then serve remaining accesses from HBM. If HBM is full, stay direct and count a capacity fallback. |
+| `oracle` | Known-reuse policy. One-shot chunks (`reuse == 1`) never enter HBM; reused chunks are staged. This is the cold-data policy: if first use is also last use, do not spend HBM space on it. |
 
 `ReuseCount` is the number of compute accesses to each received chunk in the
 model. The existing CXL-CCL baseline is `ReuseCount=1`, `Tiering=stage`, which
@@ -196,6 +197,32 @@ matches staging, and promotion wins when HBM is tight because it avoids
 full-HBM residency and repeated CXL reads. The emulation profile is not a CXL
 hardware trace; it measures the modeled kernel's memory addresses, then feeds
 them into the CXL tiering model.
+
+### Oracle cold-data policy and workload/size matrix
+
+The `oracle` policy uses known reuse: one-shot chunks go direct and never touch
+HBM; reused chunks are staged. For 64 KiB AllGather with 8 chunks and cold data,
+stage and oracle both finish at 19,768.534 ns, but oracle uses **0 B HBM**
+instead of 24,576 B. This is the "first use is also last use, so don't waste
+space" case. With reuse 16, oracle and stage both use 32,768 B and finish at
+259,768.535 ns.
+
+`experiments/cxlccl/workload_matrix.py` covers AllGather, ReduceScatter, and
+producer-consumer across 4 KiB, 64 KiB, and 1 MiB messages, chunks 4/8/16, and
+reuse 1/16. Representative 64 KiB / 8 chunk rows:
+
+| Workload | Reuse | Policy | Time | Peak | Efficiency | HBM |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| AllGather | 1 | stage | 19,768.534 ns | 16,000 ns | 0.809 | 24,576 B |
+| AllGather | 1 | oracle | 19,768.534 ns | 16,000 ns | 0.809 | **0 B** |
+| AllGather | 16 | stage/oracle | 259,768.535 ns | 256,000 ns | 0.985 | 32,768 B |
+| ReduceScatter | 1 | stage | 13,502.711 ns | 6,000 ns | 0.444 | 24,576 B |
+| ReduceScatter | 16 | stage | 103,431.517 ns | 96,000 ns | 0.928 | 32,768 B |
+| producer-consumer | 1 | stage | 10,535.738 ns | 8,000 ns | 0.759 | 16,384 B |
+| producer-consumer | 1 | oracle | 10,535.738 ns | 8,000 ns | 0.759 | **0 B** |
+
+ReduceScatter's cold-data efficiency is lower because its communication is
+smaller while protocol overhead and staged reduction remain.
 
 ## Interpretation and limits
 

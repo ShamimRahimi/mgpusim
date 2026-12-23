@@ -168,7 +168,7 @@ one slot and enough bytes are reserved for it before issuing future work. This
 prevents delayed-producer cases from deadlocking behind speculative occupancy.
 Task identity and state prevent duplicate transfers within a generation.
 
-## Tiering: stage, direct, reuse and promote
+## Tiering: stage, direct, reuse, promote and oracle
 
 `tiering=stage` is the paper-style baseline: every READY chunk is copied into
 HBM and remains resident until its final compute access. `tiering=direct` does
@@ -176,8 +176,10 @@ not allocate HBM; each compute access reads the chunk from CXL, with
 `direct_latency_ns`. `tiering=reuse` uses the known `reuse_count`: it serves
 chunks directly when `reuse_count <= promotion_threshold` and stages the rest.
 `tiering=promote` starts direct and, after `promotion_threshold` accesses,
-attempts to copy the chunk into HBM for the remaining accesses. If `hbm_bytes`
-cannot hold it, the chunk stays direct and the rank reports a capacity fallback.
+attempts to copy the chunk into HBM for the remaining accesses. `tiering=oracle`
+uses known reuse to serve one-shot chunks directly (never allocating HBM for
+them) while staging reused chunks. If `hbm_bytes` cannot hold a staged chunk,
+the chunk stays direct and the rank reports a capacity fallback.
 
 `hbm_bytes` is a per-rank residency budget, separate from the staging-slot and
 staging-byte budgets. `reuse_count=1`, `tiering=stage` preserves the original

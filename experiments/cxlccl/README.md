@@ -93,6 +93,20 @@ contains `peak` and `peak_efficiency`, and every sweep CSV records
 `peak_time_ns`, `compute_bound_ns`, `comm_bound_ns`, `peak_bottleneck`, and
 `peak_efficiency`. See [the peak study](../../docs/cxl-ccl-peak.md).
 
+## Workload and memory-size matrix
+
+`workload_matrix.py` runs AllGather, ReduceScatter, and producer-consumer across
+4 KiB, 64 KiB, and 1 MiB messages, chunks 4/8/16, reuse 1/16, comparing staged
+and `oracle` policies where valid:
+
+```sh
+python3 experiments/cxlccl/workload_matrix.py
+```
+
+Outputs go to `experiments/cxlccl/results/workload-matrix/`. The `oracle`
+policy never stages one-shot chunks: first use is last use, so HBM is not
+allocated for them.
+
 ## ReduceScatter
 
 ```sh
