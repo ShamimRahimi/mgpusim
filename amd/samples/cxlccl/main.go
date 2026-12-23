@@ -15,6 +15,7 @@ func execute() error {
 	configPath := flag.String("config", "", "JSON configuration overlaid on defaults")
 	trace := flag.Bool("trace", false, "include synchronization and slot event trace")
 	defaults := flag.Bool("defaults", false, "print default configuration and exit")
+	peak := flag.Bool("peak", false, "print theoretical peak lower bound and exit")
 	flag.Parse()
 	config := research.DefaultConfig()
 	if *defaults {
@@ -35,6 +36,18 @@ func execute() error {
 		if err = decoder.Decode(&trailing); err != io.EOF {
 			return fmt.Errorf("configuration has trailing content: %v", err)
 		}
+	}
+	if *peak {
+		p, err := research.ComputePeak(config)
+		if err != nil {
+			return err
+		}
+		encoder := json.NewEncoder(os.Stdout)
+		encoder.SetIndent("", "  ")
+		return encoder.Encode(struct {
+			Config research.Config      `json:"config"`
+			Peak   research.PeakMetrics `json:"peak"`
+		}{Config: config, Peak: p})
 	}
 	result, err := research.Run(config, *trace)
 	if err != nil {

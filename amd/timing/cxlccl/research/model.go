@@ -85,7 +85,8 @@ func Run(config Config, trace bool) (Result, error) {
 			return Result{}, err
 		}
 	}
-	result := Result{Model: "akita-beta10-fluid-cxl-v2", Config: config}
+	result := Result{Model: "akita-beta10-fluid-cxl-v3", Config: config,
+		Peak: computePeak(config, plan)}
 	for iteration := range config.Iterations {
 		r := newRunner(config, layout, plan, pool, uint64(iteration), trace)
 		r.schedule(0, "start", nil, nil, 0)
@@ -99,6 +100,10 @@ func Run(config Config, trace bool) (Result, error) {
 			return result, fmt.Errorf("simulation deadlocked: consumed %d of %d", r.consumed, r.readCount())
 		}
 		r.finish()
+		r.result.PeakTimeNS = result.Peak.PeakTimeNS
+		if r.result.EndToEndNS > 0 {
+			r.result.PeakEfficiency = result.Peak.PeakTimeNS / r.result.EndToEndNS
+		}
 		result.Iterations = append(result.Iterations, r.result)
 		if pool != nil {
 			if err = pool.NextGeneration(uint64(iteration)); err != nil {

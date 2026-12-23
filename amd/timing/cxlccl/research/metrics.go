@@ -63,6 +63,8 @@ type IterationResult struct {
 	Generation        uint64          `json:"generation"`
 	CollectiveNS      float64         `json:"collective_ns"`
 	EndToEndNS        float64         `json:"end_to_end_ns"`
+	PeakTimeNS        float64         `json:"peak_time_ns"`
+	PeakEfficiency    float64         `json:"peak_efficiency"`
 	SwitchUtilization float64         `json:"switch_utilization"`
 	Ranks             []RankMetrics   `json:"ranks"`
 	Devices           []DeviceMetrics `json:"devices"`
@@ -77,5 +79,6 @@ type IterationResult struct {
 type Result struct {
 	Model      string            `json:"model"`
 	Config     Config            `json:"config"`
+	Peak       PeakMetrics       `json:"peak"`
 	Iterations []IterationResult `json:"iterations"`
 }
