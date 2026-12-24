@@ -145,6 +145,10 @@ def main():
     parser.add_argument("--policies", default="none,lru,prefetch-next,cold-bypass")
     parser.add_argument("--prefetch-distance", type=int, default=1)
     parser.add_argument("--admission-threshold", type=int, default=2)
+    parser.add_argument("--hit-latency-ns", type=float, default=100.0)
+    parser.add_argument("--miss-latency-ns", type=float, default=658.0)
+    parser.add_argument("--prefetch-latency-ns", type=float, default=100.0)
+    parser.add_argument("--bandwidth-gbps", type=float, default=20.0)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     targets = [args.output / name for name in
@@ -161,6 +165,25 @@ def main():
             rows.append(simulate(events, capacity, policy, args.line_bytes,
                                  args.prefetch_distance, args.admission_threshold))
     stats = trace_stats(events, args.line_bytes)
+    for row in rows:
+        row["hit_latency_ns"] = args.hit_latency_ns
+        row["miss_latency_ns"] = args.miss_latency_ns
+        row["prefetch_latency_ns"] = args.prefetch_latency_ns
+        row["bandwidth_gbps"] = args.bandwidth_gbps
+        row["ideal_time_ns"] = (
+            row["accesses"] * args.hit_latency_ns
+            + stats["unique_lines"] * args.line_bytes / args.bandwidth_gbps
+        )
+        row["estimated_time_ns"] = (
+            row["hits"] * args.hit_latency_ns
+            + row["misses"] * args.miss_latency_ns
+            + row["prefetch_issued"] * args.prefetch_latency_ns
+            + row["bytes_fetched"] / args.bandwidth_gbps
+        )
+        row["peak_efficiency"] = (
+            row["ideal_time_ns"] / row["estimated_time_ns"]
+            if row["estimated_time_ns"] > 0 else 0
+        )
     with targets[0].open("x", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -172,7 +195,11 @@ def main():
         "python": platform.python_version(),
         "command": "python3 experiments/cxlccl/trace_replay.py " +
                    f"--trace {args.trace} --line-bytes {args.line_bytes} "
-                   f"--capacities {args.capacities} --policies {args.policies}",
+                   f"--capacities {args.capacities} --policies {args.policies} "
+                   f"--hit-latency-ns {args.hit_latency_ns} "
+                   f"--miss-latency-ns {args.miss_latency_ns} "
+                   f"--prefetch-latency-ns {args.prefetch_latency_ns} "
+                   f"--bandwidth-gbps {args.bandwidth_gbps}",
         "trace": str(args.trace),
         "trace_sha256": hashlib.sha256(args.trace.read_bytes()).hexdigest(),
         "policy_script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -185,7 +212,9 @@ def main():
         print(f"{row['policy']:14s} cap={row['capacity_lines']:4d} "
               f"hit={row['hit_rate']:.3f} evict={row['evictions']:4d} "
               f"pref={row['prefetch_issued']:4d}/{row['prefetch_useful']:4d} "
-              f"bypass={row['bypassed']:4d}")
+              f"bypass={row['bypassed']:4d} "
+              f"time={row['estimated_time_ns']:9.1f}ns "
+              f"eff={row['peak_efficiency']:.3f}")
 
 
 if __name__ == "__main__":
