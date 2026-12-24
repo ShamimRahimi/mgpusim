@@ -138,7 +138,10 @@ python3 experiments/cxlccl/trace_replay.py \
 ```
 
 The replay reports hit rate, evictions, prefetches, useful prefetches, bypassed
-lines, and fetched bytes with a trace hash in `provenance.json`. Collected
+lines, fetched bytes, a serialized `estimated_time_ns`, and `peak_efficiency`
+against an ideal all-hit cache. Latency/bandwidth assumptions are configurable:
+`--hit-latency-ns`, `--miss-latency-ns`, `--prefetch-latency-ns`, and
+`--bandwidth-gbps`. A trace hash is recorded in `provenance.json`. Collected
 results are under `results/trace-replay/` and `results/trace-replay-gemm/`. See
 [the trace-replay study](../../docs/cxl-ccl-trace-replay.md).
 

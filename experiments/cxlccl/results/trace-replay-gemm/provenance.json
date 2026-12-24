@@ -1,9 +1,9 @@
 {
-  "mgpusim_head": "f90a23a9830da23c31475f1f1f018edb3cf3a344",
-  "working_tree": "M amd/samples/runner/flag.go\n M amd/samples/runner/memtrace/profiler.go\n M amd/samples/runner/memtrace/profiler_test.go\n M amd/samples/runner/runner.go\n?? experiments/cxlccl.zip\n?? experiments/cxlccl/results/trace-replay-gemm/\n?? experiments/cxlccl/results/trace-replay/\n?? experiments/cxlccl/reuse-profiles/polybench-gemm-32-events.jsonl\n?? experiments/cxlccl/reuse-profiles/vectoradd-64-events.jsonl\n?? experiments/cxlccl/trace_replay.py",
+  "mgpusim_head": "6e30798bd2ffef64b7ab685ea522effb4582f01f",
+  "working_tree": "M docs/cxl-ccl-results.md\n M docs/cxl-ccl-trace-replay.md\n M experiments/cxlccl/README.md\n D experiments/cxlccl/results/trace-replay-gemm/provenance.json\n M experiments/cxlccl/results/trace-replay-gemm/summary.csv\n M experiments/cxlccl/results/trace-replay/provenance.json\n M experiments/cxlccl/results/trace-replay/summary.csv\n?? experiments/cxlccl.zip",
   "python": "3.14.6",
-  "command": "python3 experiments/cxlccl/trace_replay.py --trace experiments/cxlccl/reuse-profiles/polybench-gemm-32-events.jsonl --line-bytes 64 --capacities 16,64,256 --policies none,lru,prefetch-next,cold-bypass",
+  "command": "python3 experiments/cxlccl/trace_replay.py --trace experiments/cxlccl/reuse-profiles/polybench-gemm-32-events.jsonl --line-bytes 64 --capacities 16,64,256 --policies none,lru,prefetch-next,cold-bypass --hit-latency-ns 100.0 --miss-latency-ns 658.0 --prefetch-latency-ns 100.0 --bandwidth-gbps 20.0",
   "trace": "experiments/cxlccl/reuse-profiles/polybench-gemm-32-events.jsonl",
   "trace_sha256": "cf7864c8f7cad4e23681dbb0e319f224cbbad779cd4444d6b407ebf8091e52b7",
-  "policy_script_sha256": "cd099b31c88e83042fa35f19cb522cf701d602a18d48226fa307892b3f547340"
+  "policy_script_sha256": "cdb8e5513fb1c9465b966776b2ee8527ca4ab823ccbb2292ac98daec157d48d6"
 }

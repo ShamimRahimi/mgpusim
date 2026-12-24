@@ -197,11 +197,11 @@ configuration is switch-bound at 7,372.8 ns. See
 
 The runner can now record ordered access events with `-trace-mem-events`.
 Replaying the same VectorAdd 64×64 trace (12,574 events, 772 unique lines) gives
-LRU hit rate 0.939 and prefetch-next hit rate 0.969 at capacities 16/64/256.
-The GEMM 32×32 trace (6,310 events, 204 lines) gives LRU 0.946–0.968 and
-prefetch-next up to 0.984. Cold-bypass at threshold 2 bypasses zero VectorAdd
-lines and one GEMM line. These are functional hit/miss replays, not cycle-level
-timing. See [the trace-replay study](cxl-ccl-trace-replay.md).
+LRU hit rate 0.939 and estimated efficiency 0.745; prefetch-next gives hit rate
+0.969 and efficiency 0.832. The GEMM 32×32 trace (6,310 events, 204 lines)
+reaches LRU efficiency 0.847 at 256 lines and prefetch-next 0.903. The timing
+estimate is serialized and configurable, not cycle-level GPU timing. See
+[the trace-replay study](cxl-ccl-trace-replay.md).
 
 ## Next research steps
 

@@ -48,7 +48,10 @@ Parameters:
 - `--policies none,lru,prefetch-next,cold-bypass`;
 - `--prefetch-distance 1`;
 - `--admission-threshold 2` for `cold-bypass`;
-- `--line-bytes 64`.
+- `--line-bytes 64`;
+- `--hit-latency-ns 100`, `--miss-latency-ns 658`,
+  `--prefetch-latency-ns 100`, `--bandwidth-gbps 20` for the serialized timing
+  estimate.
 
 Policies:
 
@@ -63,6 +66,28 @@ The replay writes `summary.csv`, `stats.json`, and `provenance.json` including
 the trace SHA-256 hash. Re-running the same trace with new policies produces a
 directly comparable table.
 
+## Timing estimate and peak efficiency
+
+Each row now estimates a serialized access time and compares it with an ideal
+cache that holds every line and has zero misses:
+
+```text
+ideal_time_ns = accesses * hit_latency_ns
+                + unique_lines * line_bytes / bandwidth_gbps
+
+estimated_time_ns = hits * hit_latency_ns
+                    + misses * miss_latency_ns
+                    + prefetch_issued * prefetch_latency_ns
+                    + bytes_fetched / bandwidth_gbps
+
+peak_efficiency = ideal_time_ns / estimated_time_ns
+```
+
+This is a deterministic trace-cost estimate, not GPU timing: it serializes
+accesses and does not model thread-level parallelism, overlap, or CXL
+contention. It is useful for comparing policies on the identical recorded trace
+and for seeing how much of the ideal-cache bound is recovered.
+
 ## Recorded traces and sample results
 
 Committed ordered traces:
@@ -73,18 +98,23 @@ Committed ordered traces:
 VectorAdd 64×64:
 
 - unique lines: 772; mean reuse: 16.29; mean reuse gap: 1.04;
-- `lru` capacity 16/64/256: hit rate 0.939;
+- `lru` capacity 16/64/256: hit rate 0.939, estimated time 1,690,646 ns,
+  efficiency 0.745;
 - `prefetch-next` capacity 16/64/256: hit rate 0.969, 387 prefetches and 385
-  useful;
+  useful, estimated time 1,514,523 ns, efficiency 0.832;
+- `none`: estimated time 8,313,929 ns, efficiency 0.152;
 - `cold-bypass` threshold 2: no lines bypassed (all recorded lines have reuse at
   least 2).
 
 PolyBench GEMM 32×32:
 
 - unique lines: 204; mean reuse: 30.93; mean reuse gap: 50.49;
-- `lru` capacity 16: 0.946; capacity 64: 0.947; capacity 256: 0.968;
-- `prefetch-next` capacity 256: 0.984 with 103 prefetches and 101 useful;
-- `cold-bypass` threshold 2: one line bypassed.
+- `lru` capacity 16: hit 0.946, efficiency 0.770; capacity 64: 0.947 / 0.772;
+  capacity 256: 0.968 / 0.847;
+- `prefetch-next` capacity 256: hit 0.984 with 103 prefetches and 101 useful,
+  efficiency 0.903;
+- `cold-bypass` threshold 2: one line bypassed;
+- `none`: efficiency 0.151.
 
 Results are in `experiments/cxlccl/results/trace-replay/` and
 `experiments/cxlccl/results/trace-replay-gemm/`.
@@ -100,10 +130,10 @@ Results are in `experiments/cxlccl/results/trace-replay/` and
 
 ## Limits and next steps
 
-- Replay is functional, not timing-accurate: no latency, bandwidth, or CXL
-  contention cost yet.
+- The timing estimate is serialized and does not model GPU thread-level
+  parallelism, overlap, or CXL contention.
 - The cache model assumes full-line fetches and simple LRU; it does not yet
   model HBM/CXL tier capacity or writeback.
 - Prefetch-next is a simple baseline, not a Snake-style chain prefetcher.
-- Next: connect replay metrics (hits/evictions/fetched bytes) to the tiering
-  timing model, and add more real benchmark traces.
+- Next: connect replay metrics (hits/evictions/fetched bytes) to the full CXL
+  tiering timing model, and add more real benchmark traces.
