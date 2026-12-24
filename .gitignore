@@ -28,6 +28,9 @@ __pycache__
 !docs/supervisor-briefing.html
 # Persian meeting note generated from docs/meeting-note-fa.md.
 !docs/meeting-note-fa.html
+# Persian HTML reports.
+!docs/self-guide-fa.html
+!docs/supervisor-report-fa.html
 # Committed MI300X calibration dashboard assets (served from gh-pages).
 !gpu_perf_scripts/calibration/web/*.html
 _bench_*

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>گزارش پیشرفت به سوپروایزر — CXL-CCL</title>
+<style>
+:root{--bg:#fff;--card:#f6f9fc;--fg:#15202b;--muted:#5e6b78;--accent:#0b57d0;--accent2:#0f7b5a;--warn:#b45309;--border:#d6e0e8;--soft:#e8f0fe;--code:#eef2f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#171e26;--fg:#e8edf2;--muted:#a7b5c2;--accent:#8ab4f8;--accent2:#7bd8b0;--warn:#f0b35a;--border:#2a3540;--soft:#172a44;--code:#1b232c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Geeza Pro","Tahoma","Arial",sans-serif;font-size:15.5px;line-height:1.75;direction:rtl}
+main{max-width:900px;margin:0 auto;padding:20px 16px 70px}
+h1{font-size:clamp(1.45rem,4.5vw,1.95rem);line-height:1.35;margin:4px 0 6px}
+h2{font-size:1.18rem;margin:1.8rem 0 .6rem;padding-top:.45rem;border-top:1px solid var(--border)}
+h3{font-size:1.03rem;margin:1rem 0 .35rem;color:var(--accent)}
+p{margin:.5rem 0}
+.meta{color:var(--muted);font-size:.9rem;margin-bottom:10px}
+.badges span{display:inline-block;background:var(--soft);color:var(--accent);border:1px solid var(--border);border-radius:999px;padding:.1rem .55rem;font-size:.76rem;font-weight:700;margin:0 .15rem .3rem 0}
+.summary{background:var(--card);border:1px solid var(--border);border-right:5px solid var(--accent);border-radius:12px;padding:12px 14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.card h3{margin-top:0}
+.num{font-size:1.35rem;font-weight:800;color:var(--accent)}
+.small{font-size:.85rem;color:var(--muted)}
+ul,ol{padding-right:1.25rem;padding-left:0}
+li{margin:.25rem 0}
+code{background:var(--code);padding:.08em .32em;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:.85em;direction:ltr;unicode-bidi:isolate;display:inline-block}
+table{width:100%;border-collapse:collapse;margin:.65rem 0 1rem;font-size:.85rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.42rem .5rem;text-align:right;vertical-align:top}
+th{background:var(--soft)}
+.figure{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;margin:12px 0;overflow-x:auto}
+.figure svg{display:block;width:100%;min-width:620px;height:auto}
+.figcap{font-size:.83rem;color:var(--muted);text-align:center;margin-top:5px}
+.bars{display:grid;gap:7px;margin:8px 0}
+.bar-row{display:grid;grid-template-columns:minmax(140px,1.2fr) 3fr auto;gap:8px;align-items:center;font-size:.85rem}
+.bar-track{height:14px;background:var(--soft);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px}
+.bar-val{font-weight:700;min-width:46px;text-align:left;direction:ltr}
+.note{background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:10px 0}
+.warn{background:color-mix(in srgb,var(--warn) 10%,var(--card));border-right:4px solid var(--warn);border-radius:10px;padding:9px 12px;margin:10px 0}
+@media print{body{font-size:10.2pt;background:#fff}.figure,table,.card,.summary{break-inside:avoid}main{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<main>
+<div class="badges"><span>CXL-CCL</span><span>گزارش پیشرفت</span><span>۲۴ دسامبر ۲۰۲۶</span><span>branch cxl-ccl</span></div>
+<h1>گزارش پیشرفت به سوپروایزر</h1>
+<p class="meta">چه چیزی اضافه شد، چرا اضافه شد، و نتیجهٔ هر بخش چیست. همهٔ اعداد خروجی مدل معماری‌اند، نه اندازه‌گیری سخت‌افزار.</p>
+
+<div class="summary">
+<strong>خلاصهٔ اجرایی:</strong> در این مرحله پنج شکاف اصلی را بستیم: خط پایهٔ پیک عملکرد، سیاست دادهٔ سرد، مسیر near-memory برای ReduceScatter، ثبت/replay قطعی trace، و پوشش گستردهٔ تست و بنچمارک. همهٔ ۶۶۶ حالت ماتریس گسترده payload verification را پاس کردند و تست‌های Go و lint تمیز هستند.
+</div>
+
+<h2>۱. چرا این تغییرات لازم بود؟</h2>
+<table>
+<tr><th>مشکل قبلی</th><th>راه‌حل این مرحله</th></tr>
+<tr><td>نمی‌دانستیم هر سیاست چقدر به سقف عملکرد نزدیک است.</td><td>محاسبهٔ پیک و <code>peak_efficiency</code> برای هر نتیجه.</td></tr>
+<tr><td>دادهٔ یک‌بارمصرف هم وارد HBM می‌شد و فضا مصرف می‌کرد.</td><td>سیاست <code>oracle</code>: دادهٔ سرد مستقیم، دادهٔ گرم stage.</td></tr>
+<tr><td>ReduceScatter فقط با reduction مرحله‌ای در HBM کار می‌کرد.</td><td>حالت <code>reduction=near_memory</code> با مصرف HBM صفر.</td></tr>
+<tr><td>مقایسهٔ سیاست‌ها روی accessهای واقعی و تکراری ممکن نبود.</td><td>ثبت trace با <code>-trace-mem-events</code> و replay قطعی در <code>trace_replay.py</code>.</td></tr>
+<tr><td>بنچمارک‌ها محدود به چند سناریو و دو profile بودند.</td><td>ماتریس ۶۶۶ حالته، تست ماتریسی ۲۵۲ حالته، و ۵ profile واقعی.</td></tr>
+</table>
+
+<h2>۲. چه چیزهایی اضافه شد؟</h2>
+<div class="grid">
+<div class="card"><h3>خط پایهٔ پیک</h3><p class="small">حد پایین زمان از روی پهنای باند و کار محاسباتی؛ همراه با گلوگاه (compute، switch، device، GPU) و throughput پیک.</p></div>
+<div class="card"><h3>سیاست oracle</h3><p class="small">اگر reuse برابر ۱ باشد، chunk اصلاً HBM نمی‌گیرد؛ برای reuse بیشتر stage می‌کند.</p></div>
+<div class="card"><h3>ReduceScatter دوحالته</h3><p class="small">حالت staged پیش‌فرض و حالت <code>near_memory</code> که direct/oracle/reuse/promote را برای ReduceScatter مجاز می‌کند.</p></div>
+<div class="card"><h3>ثبت و replay trace</h3><p class="small">ترتیب accessها در JSONL ثبت می‌شود؛ replay با سیاست‌های none/LRU/prefetch-next/cold-bypass و تخمین زمان و efficiency.</p></div>
+<div class="card"><h3>گزارش پیشرفت اجرا</h3><p class="small">فلگ <code>-progress</code> روی stderr علامت ✓ و وضعیت زمان/مصرف را چاپ می‌کند؛ stdout همچنان JSON معتبر است.</p></div>
+<div class="card"><h3>پوشش گسترده‌تر</h3><p class="small">۶۶۶ حالت ماتریس گسترده، تست ماتریسی Go، و profileهای VectorAdd، GEMM، Jacobi2D، HotSpot و Black-Scholes.</p></div>
+</div>
+
+<h2>۳. نتایج کلیدی</h2>
+
+<h3>الف) پیک و efficiency</h3>
+<p>مثال‌ها: AllGather پیش‌فرض ۱۶٬۰۰۰ نانوثانیه پیک و ۱۹٬۷۶۸.۵ نانوثانیه stage (۸۰.۹٪ پیک). با compute صفر، پیک switch-bound و ۷٬۳۷۲.۸ نانوثانیه است. VectorAdd و GEMM به‌ترتیب ۹۸.۶٪ و ۹۹.۵٪ پیک هستند.</p>
+
+<h3>ب) tiering و دادهٔ سرد</h3>
+<table>
+<tr><th>حالت</th><th>زمان</th><th>HBM</th><th>نکته</th></tr>
+<tr><td>AllGather 64KiB، reuse=1، stage</td><td>19,768.534 ns</td><td>24,576 B</td><td>رفتار مقاله</td></tr>
+<tr><td>همان، oracle</td><td>19,768.534 ns</td><td><strong>0 B</strong></td><td>بدون افت زمان، حذف کامل HBM</td></tr>
+<tr><td>reuse=8، HBM تنگ، stage</td><td>209,507.766 ns</td><td>32,768 B</td><td>۳۳ fallback</td></tr>
+<tr><td>reuse=8، HBM تنگ، promote</td><td><strong>165,031.966 ns</strong></td><td>8,192 B</td><td>۲۱.۲٪ بهتر</td></tr>
+</table>
+
+<h3>ج) ReduceScatter و near-memory</h3>
+<table>
+<tr><th>Ranks / Chunks</th><th>AllGather</th><th>ReduceScatter staged</th><th>ReduceScatter near-memory</th></tr>
+<tr><td>3 / 8</td><td>19,768.534 ns / 48 remote</td><td>13,502.711 ns / 16 remote / 24,576 B</td><td>13,502.711 ns / <strong>0 B</strong></td></tr>
+<tr><td>6 / 8</td><td>56,628.928 ns / 240 remote</td><td>23,525.149 ns / 40 remote / 24,576 B</td><td>23,525.149 ns / <strong>0 B</strong></td></tr>
+</table>
+<p class="small">در این مدل near-memory فعلاً زمان را تغییر نمی‌دهد و HBM را حذف می‌کند؛ هزینه و پهنای باند واحد reduction هنوز پارامتر جداگانه ندارد.</p>
+
+<h3>د) replay زمان‌دار روی trace واقعی</h3>
+<div class="figure">
+<div class="bars">
+<div class="bar-row"><span>VectorAdd — بدون cache</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
+<div class="bar-row"><span>VectorAdd — LRU</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
+<div class="bar-row"><span>VectorAdd — prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
+<div class="bar-row"><span>GEMM — LRU 256</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
+<div class="bar-row"><span>GEMM — prefetch-next 256</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+</div>
+<div class="figcap">efficiency نسبت به cache ایده‌آل؛ زمان‌ها تخمین سریالی و قابل‌تنظیم هستند، نه زمان‌بندی دقیق GPU.</div>
+</div>
+
+<h3>ه) پوشش بنچمارک و تست</h3>
+<ul>
+<li><strong>۶۶۶ حالت ماتریس گسترده:</strong> ۴۲۰ حالت اندازه/chunk/reuse، ۱۰۲ حالت rank/layout، ۱۴۴ حالت فشار HBM؛ همه payload-verified.</li>
+<li><strong>۵ profile واقعی از emulation:</strong> VectorAdd، GEMM، Jacobi2D، HotSpot، Black-Scholes با mean reuse از ۱۵.۸ تا حدود ۶۴.</li>
+<li><strong>تست ماتریسی Go (۲۵۲ ترکیب):</strong> بررسی verify بودن payload، پایین‌تر نبودن زمان از پیک، معتبر بودن efficiency و monotonicity.</li>
+<li><strong>تست‌های <code>-race</code> و lint:</strong> بدون خطا.</li>
+</ul>
+
+<h2>۴. چه چیزی اثبات شده و چه چیزی نه؟</h2>
+<div class="grid">
+<div class="card">
+<h3>در مدل نشان داده شد</h3>
+<ul>
+<li>دادهٔ یک‌بارمصرف را می‌توان بدون HBM مصرف کرد، بدون افت زمان مدل.</li>
+<li>دادهٔ پرتکرار باید stage شود؛ direct در VectorAdd/GEMM حدود ۱.۹۴–۱.۹۹ برابر کندتر است.</li>
+<li>زیر فشار HBM، promote بهتر از stage-with-fallback است (۲۱–۳۸٪).</li>
+<li>replay روی trace ثابت، بهبود سیاست prefetch را کمی نشان می‌دهد.</li>
+</ul>
+</div>
+<div class="card">
+<h3>هنوز اثبات نشده / محدودیت</h3>
+<ul>
+<li>این‌ها مدل معماری‌اند، نه اندازه‌گیری CXL hardware.</li>
+<li><code>direct</code> فرض مسیر مستقیم GPU→CXL دارد.</li>
+<li>هزینه/پهنای باند واحد near-memory reduction مدل نشده.</li>
+<li><code>oracle/reuse</code> از دانستن reuse_count استفاده می‌کنند؛ predictor واقعی لازم است.</li>
+<li>replay به مدل کامل CU/L1/L2 و کالیبراسیون وصل نیست.</li>
+</ul>
+</div>
+</div>
+
+<div class="warn">
+<strong>نکتهٔ گزارش:</strong> اعداد این گزارش برای مقایسهٔ داخلی سیاست‌ها و نشان دادن روند طراحی معتبرند؛ برای ادعای speedup واقعی روی سخت‌افزار، کالیبراسیون و اتصال به مدل زمان‌بندی کامل لازم است.
+</div>
+
+<h2>۵. قدم‌های بعدی پیشنهادی</h2>
+<ol>
+<li><strong>اتصال replay به مدل کامل زمان‌بندی:</strong> استفاده از CU/L1/L2 و پارامترهای کالیبره‌شدهٔ CXL به‌جای تخمین سریالی.</li>
+<li><strong>مدل‌سازی هزینهٔ واحد near-memory reduction:</strong> latency، bandwidth و هم‌زمانی آن با compute.</li>
+<li><strong>جایگزینی oracle با predictor:</strong> تشخیص online دادهٔ سرد/گرم یا استفاده از hintهای collective/framework.</li>
+<li><strong>گسترش benchmarkهای واقعی:</strong> افزودن workloadهای بیشتر (SHOC، بقیهٔ Rodinia/PolyBench/Tango) و اندازه‌های بزرگ‌تر.</li>
+<li><strong>کالیبراسیون:</strong> تنظیم latency/bandwidth/HBM با اعداد مقاله و سخت‌افزار واقعی.</li>
+</ol>
+
+<h3>سؤال‌هایی برای تصمیم‌گیری در جلسه</h3>
+<ul>
+<li>اولویت بعدی: اتصال به مدل کامل زمان‌بندی یا گسترش benchmarkهای واقعی؟</li>
+<li>برای این مرحله، نتیجهٔ مدل + trace کافی است یا اندازه‌گیری سخت‌افزاری هم لازم است؟</li>
+<li>target venue و timeline چه باشد؟</li>
+</ul>
+
+<h2>۶. شواهد و مسیر فایل‌ها</h2>
+<ul>
+<li><code>docs/cxl-ccl-peak.md</code> — تعریف پیک و مفروضات</li>
+<li><code>docs/cxl-ccl-tiering.md</code> — سیاست‌ها و oracle</li>
+<li><code>docs/cxl-ccl-reduce-scatter.md</code> — ReduceScatter و near-memory</li>
+<li><code>docs/cxl-ccl-trace-replay.md</code> — ثبت و replay زمان‌دار</li>
+<li><code>docs/cxl-ccl-broad-matrix.md</code> — ماتریس گسترده</li>
+<li>اسکریپت‌های <code>experiments/cxlccl/</code>: <code>peak.py</code>، <code>tiering.py</code>، <code>reduce_scatter.py</code>، <code>trace_replay.py</code>، <code>broad_matrix.py</code></li>
+<li>نتایج: <code>experiments/cxlccl/results/</code> (peak، tiering، reducescatter، trace-replay، broad-matrix)</li>
+<li>آخرین commit: <code>53e888d3</code> روی branch <code>cxl-ccl</code></li>
+</ul>
+
+</main>
+</body>
+</html>

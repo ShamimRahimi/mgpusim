@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>راهنمای سادهٔ تغییرات اخیر — CXL-CCL</title>
+<style>
+:root{--bg:#f7f9fc;--card:#fff;--fg:#15202b;--muted:#5e6b78;--accent:#0b57d0;--accent2:#0f7b5a;--warn:#b45309;--border:#dbe4ee;--soft:#e8f0fe;--soft2:#e8f7ef;--code:#eef2f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1218;--card:#151d26;--fg:#e8edf2;--muted:#a7b5c2;--accent:#8ab4f8;--accent2:#7bd8b0;--warn:#f0b35a;--border:#2a3540;--soft:#172a44;--soft2:#143228;--code:#1b232c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Geeza Pro","Tahoma","Arial",sans-serif;font-size:16px;line-height:1.8;direction:rtl}
+main{max-width:900px;margin:0 auto;padding:20px 16px 70px}
+h1{font-size:clamp(1.5rem,4.8vw,2.05rem);line-height:1.35;margin:4px 0 6px}
+h2{font-size:1.22rem;margin:2rem 0 .7rem;padding-top:.5rem;border-top:1px solid var(--border)}
+h3{font-size:1.05rem;margin:1.1rem 0 .4rem;color:var(--accent)}
+p{margin:.55rem 0}
+.meta{color:var(--muted);font-size:.9rem;margin-bottom:12px}
+.badges span{display:inline-block;background:var(--soft);color:var(--accent);border:1px solid var(--border);border-radius:999px;padding:.12rem .55rem;font-size:.76rem;font-weight:700;margin:0 .15rem .3rem 0}
+.tldr{background:linear-gradient(135deg,var(--soft),var(--card));border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin:14px 0 18px}
+.tldr strong{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.card h3{margin-top:0}
+.card.ok{border-right:4px solid var(--accent2)}
+.card.warn{border-right:4px solid var(--warn)}
+.num{font-size:1.4rem;font-weight:800;color:var(--accent)}
+.small{font-size:.86rem;color:var(--muted)}
+ul,ol{padding-right:1.25rem;padding-left:0}
+li{margin:.28rem 0}
+code{background:var(--code);padding:.08em .32em;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:.86em;direction:ltr;unicode-bidi:isolate;display:inline-block}
+table{width:100%;border-collapse:collapse;margin:.7rem 0 1rem;font-size:.87rem;display:block;overflow-x:auto}
+th,td{border:1px solid var(--border);padding:.45rem .5rem;text-align:right;vertical-align:top}
+th{background:var(--soft)}
+.figure{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;margin:14px 0;overflow-x:auto}
+.figure svg{display:block;width:100%;min-width:620px;height:auto}
+.figcap{font-size:.84rem;color:var(--muted);margin-top:6px;text-align:center}
+.bars{display:grid;gap:8px;margin:10px 0}
+.bar-row{display:grid;grid-template-columns:minmax(120px,1.2fr) 3fr auto;gap:8px;align-items:center;font-size:.88rem}
+.bar-track{height:16px;background:var(--soft);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px}
+.bar-val{font-weight:700;min-width:48px;text-align:left;direction:ltr}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.flow .step{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 10px;font-size:.88rem}
+.arrow{color:var(--accent);font-weight:800;font-size:1.1rem}
+.note{background:var(--soft2);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:10px 0}
+details{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:10px 0}
+summary{cursor:pointer;font-weight:700;color:var(--accent)}
+@media print{body{background:#fff;font-size:10.5pt}.figure,table,.card{break-inside:avoid}main{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<main>
+<div class="badges"><span>CXL-CCL</span><span>راهنمای خودم</span><span>۲۴ دسامبر ۲۰۲۶</span></div>
+<h1>از دیروز تا امروز چه چیزهایی اضافه شد؟</h1>
+<p class="meta">نسخهٔ ساده و تصویری برای اینکه سریع بفهمم مدل الان چه کارهایی می‌کند و نتایج چه معنایی دارند.</p>
+
+<div class="tldr">
+<strong>در ۳۰ ثانیه:</strong>
+<ul>
+<li>حالا می‌فهمیم هر سیاست چقدر به <strong>پیک عملکرد</strong> نزدیک است.</li>
+<li>دادهٔ <strong>یک‌بارمصرف (سرد)</strong> را می‌شناسیم و بی‌خودی وارد HBM نمی‌کنیم.</li>
+<li><strong>ReduceScatter</strong> دو حالت دارد: staged و near-memory.</li>
+<li>می‌توانیم accessهای یک benchmark را <strong>ثبت</strong> کنیم و بعد همان trace را با سیاست‌های مختلف <strong>replay</strong> کنیم.</li>
+<li>بنچمارک‌ها از یک سناریوی ساده به <strong>۶۶۶ حالت</strong> و <strong>۵ benchmark واقعی</strong> گسترش یافتند.</li>
+</ul>
+</div>
+
+<h2>۱. داستان در یک نگاه</h2>
+<p>قبلاً مدل می‌گفت «این سیاست بهتر است» یا «آن سیاست بدتر»، ولی سه چیز را نمی‌دانستیم:</p>
+<div class="grid">
+<div class="card warn"><h3>سقف کجاست؟</h3><p class="small">نمی‌دانستیم بهترین عملکرد ممکن با پهنای باند فعلی چقدر است.</p></div>
+<div class="card warn"><h3>دادهٔ سرد چقدر هدر می‌دهد؟</h3><p class="small">داده‌ای که فقط یک بار استفاده می‌شود هم به HBM کپی می‌شد.</p></div>
+<div class="card warn"><h3>چطور دو سیاست را منصفانه مقایسه کنیم؟</h3><p class="small">هر بار benchmark جدید، accessها عوض می‌شدند.</p></div>
+</div>
+<p>راه‌حل:</p>
+<ol>
+<li>یک <strong>خط پایهٔ پیک</strong> ساختیم.</li>
+<li>سیاست <strong>oracle</strong> اضافه شد تا دادهٔ سرد وارد HBM نشود.</li>
+<li>ابزار <strong>ثبت trace و replay</strong> ساختیم.</li>
+<li>ماتریس تست و بنچمارک را خیلی وسیع‌تر کردیم.</li>
+</ol>
+
+<h2>۲. داده چطور حرکت می‌کند؟</h2>
+<div class="figure">
+<svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="مقایسه مسیر stage و direct">
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="2" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M10 0 L0 5 L10 10 z" fill="#0b57d0"/></marker>
+</defs>
+<rect x="20" y="20" width="720" height="110" rx="16" fill="#e8f0fe" stroke="#dbe4ee"/>
+<text x="735" y="50" text-anchor="end" font-size="18" font-weight="700" fill="#15202b">مسیر stage (رفتار مقاله)</text>
+<rect x="560" y="65" width="140" height="46" rx="10" fill="#fff" stroke="#0b57d0"/>
+<text x="630" y="94" text-anchor="middle" font-size="14" fill="#15202b">CXL pool</text>
+<rect x="320" y="65" width="140" height="46" rx="10" fill="#fff" stroke="#0b57d0"/>
+<text x="390" y="94" text-anchor="middle" font-size="14" fill="#15202b">HBM</text>
+<rect x="80" y="65" width="140" height="46" rx="10" fill="#fff" stroke="#0b57d0"/>
+<text x="150" y="94" text-anchor="middle" font-size="14" fill="#15202b">محاسبه</text>
+<path d="M558 88 L464 88" stroke="#0b57d0" stroke-width="2.5" marker-end="url(#arr)"/>
+<path d="M318 88 L224 88" stroke="#0b57d0" stroke-width="2.5" marker-end="url(#arr)"/>
+<rect x="20" y="150" width="720" height="120" rx="16" fill="#e8f7ef" stroke="#dbe4ee"/>
+<text x="735" y="180" text-anchor="end" font-size="18" font-weight="700" fill="#15202b">مسیر direct / oracle برای دادهٔ یک‌بارمصرف</text>
+<rect x="560" y="200" width="140" height="46" rx="10" fill="#fff" stroke="#0f7b5a"/>
+<text x="630" y="229" text-anchor="middle" font-size="14" fill="#15202b">CXL pool</text>
+<rect x="200" y="200" width="160" height="46" rx="10" fill="#fff" stroke="#0f7b5a"/>
+<text x="280" y="229" text-anchor="middle" font-size="14" fill="#15202b">محاسبه</text>
+<path d="M558 223 L364 223" stroke="#0f7b5a" stroke-width="2.5" marker-end="url(#arr)"/>
+<text x="460" y="212" text-anchor="middle" font-size="12" fill="#0f7b5a">بدون کپی به HBM</text>
+<rect x="20" y="200" width="140" height="46" rx="10" fill="#fff" stroke="#b45309" stroke-dasharray="6 4"/>
+<text x="90" y="229" text-anchor="middle" font-size="13" fill="#5e6b78">HBM استفاده نمی‌شود</text>
+</svg>
+<div class="figcap">قبل: هر داده‌ای که می‌رسید وارد HBM می‌شد. حالا: دادهٔ سرد مستقیم مصرف می‌شود.</div>
+</div>
+
+<h2>۳. پیک عملکرد یعنی چه؟</h2>
+<p><strong>پیک</strong> یعنی «اگر همه‌چیز ایده‌آل باشد، سریع‌ترین زمان ممکن چقدر است؟» این عدد را از پهنای باند و کار محاسباتی حساب می‌کنیم. بعد می‌گوییم:</p>
+<p style="text-align:center"><code>peak_efficiency = peak_time / actual_time</code></p>
+<p>هرچه به ۱ نزدیک‌تر، یعنی به سقف سخت‌افزار نزدیک‌تر. یک نمودار ساده از نتایج:</p>
+<div class="bars">
+<div class="bar-row"><span>بدون cache (VectorAdd)</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
+<div class="bar-row"><span>LRU (VectorAdd)</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
+<div class="bar-row"><span>prefetch-next (VectorAdd)</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
+<div class="bar-row"><span>LRU 256 (GEMM)</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
+<div class="bar-row"><span>prefetch-next 256 (GEMM)</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+<div class="bar-row"><span>AllGather stage در برابر پیک</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
+</div>
+<div class="note">پیک شامل startup، access latency، Doorbell و overhead پروتکل نیست؛ پس همیشه یک خوش‌بینانه‌ترین حد است.</div>
+
+<h2>۴. شش چیزی که اضافه شد</h2>
+<div class="grid">
+<div class="card ok">
+<h3>۱) خط پایهٔ پیک</h3>
+<p>هر نتیجه حالا <code>peak_time_ns</code>، <code>bottleneck</code> و <code>peak_efficiency</code> دارد. با <code>-peak</code> هم می‌شود فقط پیک را گرفت.</p>
+</div>
+<div class="card ok">
+<h3>۲) سیاست oracle</h3>
+<p>می‌داند داده یک‌بارمصرف است؛ پس آن را وارد HBM نمی‌کند. دادهٔ پرتکرار را stage می‌کند.</p>
+</div>
+<div class="card ok">
+<h3>۳) ReduceScatter دوحالته</h3>
+<p>حالت <code>staged</code> و حالت <code>near_memory</code>. در near-memory داده بدون HBM reduce می‌شود.</p>
+</div>
+<div class="card ok">
+<h3>۴) ثبت trace و replay</h3>
+<p>با <code>-trace-mem-events</code> ترتیب accessها ثبت می‌شود؛ بعد <code>trace_replay.py</code> همان trace را با سیاست‌های مختلف replay می‌کند.</p>
+</div>
+<div class="card ok">
+<h3>۵) نمایش پیشرفت اجرا</h3>
+<p>فلگ <code>-progress</code> علامت‌های ✓ و وضعیت لحظه‌ای را روی stderr چاپ می‌کند؛ JSON اصلی سالم می‌ماند.</p>
+</div>
+<div class="card ok">
+<h3>۶) بنچمارک و تست وسیع</h3>
+<p>۶۶۶ حالت ماتریس گسترده، ۲۵۲ حالت تست Go، و ۵ پروفایل واقعی از benchmarkها.</p>
+</div>
+</div>
+
+<h2>۵. ثبت یک‌بار، مقایسهٔ چندبار</h2>
+<div class="flow">
+<div class="step">اجرای benchmark</div><span class="arrow">←</span>
+<div class="step">فایل trace (JSONL)</div><span class="arrow">←</span>
+<div class="step">replay با سیاست‌ها</div><span class="arrow">←</span>
+<div class="step">زمان و efficiency</div>
+</div>
+<p>یعنی یک بار benchmark را اجرا می‌کنیم، accessها را ثبت می‌کنیم، و بعد هر سیاست جدید را روی همان داده‌ی قبلی امتحان می‌کنیم. این‌طوری مقایسه منصفانه است.</p>
+
+<h2>۶. نتایج مهم به زبان ساده</h2>
+<table>
+<tr><th>موضوع</th><th>نتیجه</th></tr>
+<tr><td>دادهٔ یک‌بارمصرف (AllGather 64KiB)</td><td>stage و oracle هر دو ۱۹٬۷۶۸.۵ نانوثانیه؛ ولی HBM از ۲۴٬۵۷۶ بایت به <strong>صفر</strong> می‌رسد.</td></tr>
+<tr><td>دادهٔ پرتکرار</td><td>direct در VectorAdd حدود ۱.۹۴ برابر و در GEMM حدود ۱.۹۹ برابر کندتر از stage است.</td></tr>
+<tr><td>HBM تنگ</td><td>promote حدود ۲۱٪ در مدل، ۳۴.۲٪ در VectorAdd و ۳۸٪ در GEMM بهتر است.</td></tr>
+<tr><td>ReduceScatter</td><td>با ۶ rank و ۸ chunk فقط ۴۰ contribution دارد در برابر ۲۴۰ برای AllGather؛ با near-memory مصرف HBM صفر می‌شود.</td></tr>
+<tr><td>replay</td><td>prefetch-next در VectorAdd efficiency را از ۰.۷۴۵ به ۰.۸۳۲ می‌رساند؛ در GEMM تا ۰.۹۰۳.</td></tr>
+<tr><td>ماتریس گسترده</td><td>همهٔ ۶۶۶ حالت payload verification را پاس کردند؛ peak efficiency از ۰.۰۶ تا ۰.۹۹۸.</td></tr>
+</table>
+
+<h2>۷. یک هشدار مهم</h2>
+<div class="card warn">
+<p>این نتایج <strong>مدل معماری</strong> هستند، نه اندازه‌گیری روی سخت‌افزار CXL. دو فرض مهم داریم:</p>
+<ul>
+<li>مسیر <code>direct</code> فرض می‌کند GPU می‌تواند مستقیم از CXL بخواند.</li>
+<li>واحد near-memory reduction فعلاً هزینهٔ زمان/پهنای باند جدا ندارد.</li>
+</ul>
+</div>
+
+<details>
+<summary>فایل‌های مهم برای مرور</summary>
+<ul>
+<li><code>amd/timing/cxlccl/research/peak.go</code> — محاسبهٔ پیک</li>
+<li><code>amd/timing/cxlccl/research/model.go</code> — سیاست‌ها و ReduceScatter</li>
+<li><code>amd/samples/runner/memtrace/profiler.go</code> — ثبت trace</li>
+<li><code>experiments/cxlccl/trace_replay.py</code> — replay سیاست‌ها</li>
+<li><code>experiments/cxlccl/broad_matrix.py</code> — ماتریس ۶۶۶ حالته</li>
+<li><code>experiments/cxlccl/results/broad-matrix/summary.csv</code> — نتایج گسترده</li>
+<li><code>docs/cxl-ccl-peak.md</code>، <code>docs/cxl-ccl-trace-replay.md</code>، <code>docs/cxl-ccl-broad-matrix.md</code></li>
+</ul>
+</details>
+
+</main>
+</body>
+</html>
