@@ -93,6 +93,19 @@ contains `peak` and `peak_efficiency`, and every sweep CSV records
 `peak_time_ns`, `compute_bound_ns`, `comm_bound_ns`, `peak_bottleneck`, and
 `peak_efficiency`. See [the peak study](../../docs/cxl-ccl-peak.md).
 
+## Optional progress output
+
+Add `-progress` to print human-readable checkmarks and periodic status to
+stderr. Stdout remains valid JSON, so scripts are unaffected:
+
+```sh
+go run ./amd/samples/cxlccl -config experiments/cxlccl/configs/allgather-baseline.json -progress
+```
+
+It prints config/peak confirmation, iteration start/end, periodic event ticks
+with simulated time and consumed/total chunks, and completion. It is off by
+default. `research.RunWithProgress` exposes the same callback for Go callers.
+
 ## Workload and memory-size matrix
 
 `workload_matrix.py` runs AllGather, ReduceScatter, and producer-consumer across

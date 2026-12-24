@@ -187,6 +187,14 @@ timing. The model does not evict unrelated HBM data; capacity fallback is a
 deadlock-safe behavior, not an operating-system page policy. The sweep and
 measured tradeoffs are in [the tiering study](cxl-ccl-tiering.md).
 
+## Optional progress output
+
+The sample CLI accepts `-progress` to emit checkmarks and periodic status to
+stderr while keeping stdout as valid JSON. Go callers can use
+`RunWithProgress(config, trace, callback)`; `Run` is the no-progress wrapper.
+Events include config, iteration start, periodic ticks with events/simulated
+time/consumed chunks, iteration done, and complete.
+
 ## ReduceScatter
 
 `workload=reducescatter` partitions the output chunks across ranks, seeds each
