@@ -23,6 +23,7 @@ type Config struct {
 	Workload              string   `json:"workload"`
 	Policy                string   `json:"policy"`
 	Tiering               string   `json:"tiering"`
+	Reduction             string   `json:"reduction"`
 	ReuseCount            int      `json:"reuse_count"`
 	ReuseCounts           []int    `json:"reuse_counts,omitempty"`
 	PromotionThreshold    int      `json:"promotion_threshold"`
@@ -61,7 +62,8 @@ type Config struct {
 
 // DefaultConfig returns explicit illustrative assumptions, not hardware presets.
 func DefaultConfig() Config {
-	return Config{Workload: "allgather", Policy: "eager", Tiering: "stage", ReuseCount: 1,
+	return Config{Workload: "allgather", Policy: "eager", Tiering: "stage", Reduction: "staged",
+		ReuseCount:         1,
 		PromotionThreshold: 1, HBMBytes: 1 << 40, DirectLatencyNS: 100,
 		MessageBytes: 65536, Ranks: 3,
 		Devices: 6, DeviceBytes: 1 << 30, DoorbellBytes: 65536, BlockBytes: 16384, ChunkCount: 8,
@@ -81,8 +83,17 @@ func (c Config) reuseFor(index uint64) int {
 	return c.ReuseCount
 }
 
+func (c Config) directForReuse(reuse int) bool {
+	return c.Tiering == "direct" || c.Tiering == "promote" ||
+		(c.Tiering == "reuse" && reuse <= c.PromotionThreshold) ||
+		(c.Tiering == "oracle" && reuse == 1)
+}
+
 func (c Config) validate() (bench.Layout, bench.ChunkPlan, error) {
 	if err := c.validateWorkload(); err != nil {
+		return bench.Layout{}, bench.ChunkPlan{}, err
+	}
+	if err := c.validateReduction(); err != nil {
 		return bench.Layout{}, bench.ChunkPlan{}, err
 	}
 	if err := c.validateTiming(); err != nil {
@@ -116,9 +127,6 @@ func (c Config) validate() (bench.Layout, bench.ChunkPlan, error) {
 				return layout, plan, fmt.Errorf("reuse profile entries must be positive")
 			}
 		}
-	}
-	if c.Workload == "reducescatter" && c.Tiering != "stage" {
-		return layout, plan, fmt.Errorf("reducescatter requires staged reduction; near-memory reduction is not implemented")
 	}
 	if plan.Count() > 100000/uint64(c.Ranks*c.Ranks) ||
 		(c.MessageBytes/c.BlockBytes+plan.Count()+1) > 1000000/uint64(c.Ranks*c.Ranks) {
@@ -191,5 +199,16 @@ func (c Config) validateWorkload() error {
 		return fmt.Errorf("invalid reuse or promotion threshold")
 	}
 
+	return nil
+}
+
+func (c Config) validateReduction() error {
+	if c.Reduction != "staged" && c.Reduction != "near_memory" {
+		return fmt.Errorf("unknown reduction %q", c.Reduction)
+	}
+	if c.Workload == "reducescatter" && c.Reduction != "near_memory" && c.Tiering != "stage" {
+		return fmt.Errorf(
+			"reducescatter requires staged reduction; enable reduction=near_memory to use direct paths")
+	}
 	return nil
 }

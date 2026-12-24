@@ -237,7 +237,7 @@ func TestInvalidConfigRejected(t *testing.T) {
 		func(c *Config) { c.ProducerDelayNS = []uint64{1} },
 		func(c *Config) { c.MaxEvents = 0 }, func(c *Config) { c.Functional = true; c.MessageBytes = 1 << 30 },
 		func(c *Config) { c.Tiering = "unknown" }, func(c *Config) { c.ReuseCount = 0 },
-		func(c *Config) { c.PromotionThreshold = -1 },
+		func(c *Config) { c.PromotionThreshold = -1 }, func(c *Config) { c.Reduction = "unknown" },
 	} {
 		c := testConfig()
 		change(&c)
@@ -511,7 +511,53 @@ func TestReduceScatterRequiresStaging(t *testing.T) {
 	c.Workload = "reducescatter"
 	c.Tiering = "direct"
 	if _, err := Run(c, false); err == nil {
-		t.Fatal("ReduceScatter accepted direct consumption")
+		t.Fatal("ReduceScatter accepted direct consumption without near-memory reduction")
+	}
+}
+
+func TestReduceScatterNearMemoryAllowsDirect(t *testing.T) {
+	c := testConfig()
+	c.Workload = "reducescatter"
+	c.Reduction = "near_memory"
+	c.Tiering = "direct"
+	c.Policy = "bounded_eager"
+	result := runTest(t, c, false).Iterations[0]
+	if !result.PayloadVerified {
+		t.Fatal("near-memory ReduceScatter payload not verified")
+	}
+	direct, nearMemory, staged := 0, 0, 0
+	for _, rank := range result.Ranks {
+		direct += rank.DirectChunks
+		staged += rank.StagedChunks
+		nearMemory += rank.NearMemoryContributions
+		if rank.PeakHBMBytes != 0 {
+			t.Fatal("near-memory direct path allocated HBM")
+		}
+	}
+	if direct == 0 || staged != 0 || nearMemory != direct {
+		t.Fatalf("unexpected near-memory counts direct=%d staged=%d near=%d",
+			direct, staged, nearMemory)
+	}
+}
+
+func TestReduceScatterNearMemoryOracleMixed(t *testing.T) {
+	c := testConfig()
+	c.Workload = "reducescatter"
+	c.Reduction = "near_memory"
+	c.Tiering = "oracle"
+	c.Policy = "bounded_eager"
+	c.ReuseCount = 0
+	c.ReuseCounts = []int{1, 4, 1, 4}
+	result := runTest(t, c, false).Iterations[0]
+	direct, staged, nearMemory := 0, 0, 0
+	for _, rank := range result.Ranks {
+		direct += rank.DirectChunks
+		staged += rank.StagedChunks
+		nearMemory += rank.NearMemoryContributions
+	}
+	if !result.PayloadVerified || direct == 0 || staged == 0 || nearMemory == 0 {
+		t.Fatalf("oracle near-memory did not split paths: direct=%d staged=%d near=%d",
+			direct, staged, nearMemory)
 	}
 }
 

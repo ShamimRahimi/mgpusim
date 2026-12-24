@@ -1,0 +1,8 @@
+{
+  "workload": "reducescatter",
+  "policy": "bounded_eager",
+  "reduction": "near_memory",
+  "tiering": "direct",
+  "chunk_count": 8,
+  "reuse_count": 1
+}

@@ -517,6 +517,9 @@ func (r *runner) beginCompute(t *task) {
 	r.compute[t.rank] = t
 	if r.config.Workload == "reducescatter" {
 		r.result.Ranks[t.rank].ReductionContributions++
+		if t.direct {
+			r.result.Ranks[t.rank].NearMemoryContributions++
+		}
 	}
 	if t.direct {
 		t.usedDirect = true
@@ -753,11 +756,13 @@ func (r *runner) makeReads(rank int) {
 		order, _ := bench.RemotePublicationOrder(rank, c.Ranks)
 		for index := uint64(start); index < uint64(end); index++ {
 			chunk, _ := plan.Chunk(index)
+			reuse := c.reuseFor(index)
 			r.reduceData[rank][index] = r.source(rank, chunk)
 			for _, producer := range order {
 				location, _ := layout.RankChunk(producer, chunk)
 				r.reads[rank] = append(r.reads[rank], &task{rank: rank, producer: producer, chunk: index,
-					location: location, state: "waiting", slot: -1, reuse: c.reuseFor(index)})
+					location: location, state: "waiting", slot: -1,
+					direct: c.directForReuse(reuse), reuse: reuse})
 			}
 		}
 		return
@@ -774,10 +779,7 @@ func (r *runner) makeReads(rank int) {
 				location, _ := layout.RankChunk(producer, chunk)
 				r.reads[rank] = append(r.reads[rank], &task{rank: rank, producer: producer, chunk: index,
 					location: location, state: "waiting", slot: -1,
-					direct: c.Tiering == "direct" || c.Tiering == "promote" ||
-						(c.Tiering == "reuse" && reuse <= c.PromotionThreshold) ||
-						(c.Tiering == "oracle" && reuse == 1),
-					reuse: reuse})
+					direct: c.directForReuse(reuse), reuse: reuse})
 			}
 		}
 	}
