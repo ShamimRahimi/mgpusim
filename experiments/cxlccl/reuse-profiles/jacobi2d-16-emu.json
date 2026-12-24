@@ -1,0 +1,52 @@
+{
+  "source_trace": "mgpusim-emu",
+  "line_bytes": 64,
+  "chunks": 8,
+  "accesses": 1235,
+  "reads": 1039,
+  "writes": 196,
+  "unique_lines": 36,
+  "mean_reuse": 34.30555555555556,
+  "median_reuse": 14,
+  "max_reuse": 70,
+  "reuse_counts": [
+    61,
+    1,
+    14,
+    14,
+    1,
+    10,
+    1,
+    8
+  ],
+  "chunk_accesses": [
+    980,
+    0,
+    112,
+    84,
+    0,
+    51,
+    0,
+    8
+  ],
+  "chunk_lines": [
+    16,
+    0,
+    8,
+    6,
+    0,
+    5,
+    0,
+    1
+  ],
+  "histogram": {
+    "10": 2,
+    "11": 1,
+    "13": 1,
+    "14": 16,
+    "56": 2,
+    "7": 1,
+    "70": 12,
+    "8": 1
+  }
+}

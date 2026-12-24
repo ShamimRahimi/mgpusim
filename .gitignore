@@ -40,6 +40,8 @@ _bench_*
 .idea
 .DS_Store
 *.json
+# Committed reuse profiles used by the tiering sweeps.
+!experiments/cxlccl/reuse-profiles/*.json
 __debug_bin
 __debug_bin*
 

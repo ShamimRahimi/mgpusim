@@ -1,0 +1,46 @@
+{
+  "source_trace": "nvidia/trace/testdata/atax-v5",
+  "trace_files": [
+    "nvidia/trace/testdata/atax-v5/kernel-1.traceg"
+  ],
+  "chunks": 8,
+  "line_bytes": 64,
+  "accesses": 2,
+  "unique_lines": 2,
+  "mean_reuse": 1.0,
+  "median_reuse": 1.0,
+  "max_reuse": 1,
+  "reuse_counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "chunk_accesses": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+  ],
+  "chunk_lines": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0
+  ],
+  "histogram": {
+    "1": 2
+  }
+}

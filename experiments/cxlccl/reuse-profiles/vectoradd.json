@@ -1,0 +1,46 @@
+{
+  "source_trace": "nvidia/trace/testdata/vectoradd",
+  "trace_files": [
+    "nvidia/trace/testdata/vectoradd/kernel-1.traceg"
+  ],
+  "chunks": 8,
+  "line_bytes": 64,
+  "accesses": 48,
+  "unique_lines": 48,
+  "mean_reuse": 1.0,
+  "median_reuse": 1.0,
+  "max_reuse": 1,
+  "reuse_counts": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "chunk_accesses": [
+    16,
+    0,
+    0,
+    8,
+    8,
+    0,
+    0,
+    16
+  ],
+  "chunk_lines": [
+    16,
+    0,
+    0,
+    8,
+    8,
+    0,
+    0,
+    16
+  ],
+  "histogram": {
+    "1": 48
+  }
+}
