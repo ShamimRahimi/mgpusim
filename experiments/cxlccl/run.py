@@ -79,7 +79,8 @@ def flatten(case, index, result):
                        'useful_prefetch', 'late_prefetch', 'wasted_prefetch',
                        'direct_chunks', 'staged_chunks', 'direct_accesses',
                        'staged_accesses', 'promotions', 'capacity_fallbacks',
-                       'reduced_chunks', 'reduction_contributions']:
+                       'reduced_chunks', 'reduction_contributions',
+                       'near_memory_contributions']:
             row[metric] = sum(rank[metric] for rank in ranks)
         row['peak_staging_bytes'] = max(rank['peak_staging_bytes'] for rank in ranks)
         row['peak_staging_slots'] = max(rank['peak_staging_slots'] for rank in ranks)

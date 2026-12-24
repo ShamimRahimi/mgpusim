@@ -23,19 +23,31 @@ measurement.
 The layout is chunk-granular: each output chunk is owned by exactly one rank.
 This is a model of ReduceScatter's sharding, not a byte-accurate NCCL ring.
 
-## Reduction requires staging
+## Reduction modes
 
-`tiering=direct`, `reuse`, and `promote` are rejected for ReduceScatter. A GPU
-cannot reduce values that only exist in a remote CXL pool without either staging
-the contribution into compute-capable memory or adding near-memory reduction.
-The model therefore requires `tiering=stage`. A future near-memory-reduction
-experiment can lift this restriction, but it must model the reduction unit and
-its bandwidth separately.
+`reduction=staged` (default) requires `tiering=stage`: remote contributions come
+into HBM and are reduced there. `reduction=near_memory` lets direct paths reduce
+contributions without allocating HBM; it can be combined with any tiering policy
+(`direct`, `reuse`, `promote`, `oracle`, or `stage`). Direct contributions are
+counted as `NearMemoryContributions`. The near-memory unit shares the model's
+per-contribution compute timing; its bandwidth and latency are not yet separate
+parameters. Functional verification still uses byte-wise XOR.
+
+```json
+{
+  "workload": "reducescatter",
+  "reduction": "near_memory",
+  "tiering": "direct",
+  "chunk_count": 8,
+  "reuse_count": 1
+}
+```
 
 ## Run
 
 ```sh
 go run ./amd/samples/cxlccl -config experiments/cxlccl/configs/reducescatter.json
+go run ./amd/samples/cxlccl -config experiments/cxlccl/configs/reducescatter-near-memory.json
 go test -mod=readonly ./amd/timing/cxlccl/research
 ```
 
@@ -67,26 +79,35 @@ relative regression checks, not as a hardware prediction.
 
 - `TestReduceScatterStagesAndReduces` checks payload verification, staged-only
   access, contribution counts, reduced-chunk counts, and determinism.
-- `TestReduceScatterRequiresStaging` rejects direct consumption.
+- `TestReduceScatterRequiresStaging` rejects direct consumption without
+  near-memory reduction.
+- `TestReduceScatterNearMemoryAllowsDirect` and
+  `TestReduceScatterNearMemoryOracleMixed` verify direct and mixed oracle paths
+  with zero HBM residency.
 - The functional checks run once per remote contribution, so an incorrect
   READY/Doorbell ordering or a missing contribution fails the run.
 
 ## Sweep results
 
-`experiments/cxlccl/reduce_scatter.py` runs AllGather and ReduceScatter for
-2/3/6 ranks and 4/8/16 chunks. Representative results:
+`experiments/cxlccl/reduce_scatter.py` runs AllGather, staged ReduceScatter,
+and near-memory direct ReduceScatter for 2/3/6 ranks and 4/8/16 chunks.
+Representative results:
 
-| Ranks | Chunks | Workload | End-to-end | Remote chunks | Reduced chunks | Contributions |
+| Ranks | Chunks | Workload | End-to-end | Remote chunks | Reduced chunks | HBM |
 | ---: | ---: | --- | ---: | ---: | ---: | ---: |
-| 3 | 8 | AllGather | 19,768.534 ns | 48 | 0 | 0 |
-| 3 | 8 | ReduceScatter | 13,502.711 ns | 16 | 8 | 16 |
-| 6 | 8 | AllGather | 56,628.928 ns | 240 | 0 | 0 |
-| 6 | 8 | ReduceScatter | 23,525.149 ns | 40 | 8 | 40 |
+| 3 | 8 | AllGather | 19,768.534 ns | 48 | 0 | 24,576 B |
+| 3 | 8 | ReduceScatter staged | 13,502.711 ns | 16 | 8 | 24,576 B |
+| 3 | 8 | ReduceScatter near-memory | 13,502.711 ns | 16 | 8 | **0 B** |
+| 6 | 8 | AllGather | 56,628.928 ns | 240 | 0 | 24,576 B |
+| 6 | 8 | ReduceScatter staged | 23,525.149 ns | 40 | 8 | 24,576 B |
+| 6 | 8 | ReduceScatter near-memory | 23,525.149 ns | 40 | 8 | **0 B** |
 
 ReduceScatter moves its shard only: with six ranks it reads 40 remote
-contributions instead of AllGather's 240, at the cost of staged reduction.
-Results are in `experiments/cxlccl/results/reducescatter/`. They are model
-comparisons, not measured NCCL numbers.
+contributions instead of AllGather's 240. Near-memory reduction keeps the timing
+in this model and removes HBM residency; the reduction unit cost is not
+separately modeled yet. Results are in
+`experiments/cxlccl/results/reducescatter/`. They are model comparisons, not
+measured NCCL numbers.
 
 ## Limits and next steps
 
@@ -95,7 +116,7 @@ comparisons, not measured NCCL numbers.
   is seeded without a CXL transfer or additional compute charge.
 - The model does not implement a ring algorithm, ReduceScatter tree, or
   overlapping reduction with the next collective.
-- Near-memory reduction, reduction-unit bandwidth, and atomic CXL operations are
-  future work.
+- Near-memory reduction shares per-contribution compute timing; its bandwidth,
+  latency, and atomic CXL operations are future work.
 - The current result is a correctness and cost model, not a measured NCCL
   comparison.

@@ -207,11 +207,12 @@ time/consumed chunks, iteration done, and complete.
 
 `workload=reducescatter` partitions the output chunks across ranks, seeds each
 rank's accumulator with its local contribution, and reads the same output chunk
-from every remote rank. Contributions are reduced only after staging into HBM;
-`tiering` must be `stage` because near-memory reduction is not implemented.
-Functional verification uses byte-wise XOR, not floating-point arithmetic.
-`reduced_chunks` and `reduction_contributions` report the staged reduction work.
-See [the ReduceScatter path](cxl-ccl-reduce-scatter.md).
+from every remote rank. `reduction=staged` requires `tiering=stage`;
+`reduction=near_memory` allows direct/reuse/promote/oracle paths to reduce
+without HBM and reports `near_memory_contributions`. Functional verification
+uses byte-wise XOR, not floating-point arithmetic. `reduced_chunks` and
+`reduction_contributions` report the staged/direct reduction work. See
+[the ReduceScatter path](cxl-ccl-reduce-scatter.md).
 
 ## Peak performance baseline
 
@@ -236,7 +237,8 @@ JSON overlays DefaultConfig; unknown fields and trailing content are rejected.
 Use either chunk_count or chunk_bytes, setting the other to zero. The complete
 schema can be printed with `go run ./amd/samples/cxlccl -defaults`. Tiering uses
 `tiering`, `hbm_bytes`, `reuse_count`, optional `reuse_counts`,
-`promotion_threshold`, and `direct_latency_ns`.
+`promotion_threshold`, and `direct_latency_ns`; ReduceScatter also uses
+`reduction` (`staged` or `near_memory`).
 
 All sizes are bytes, rates are decimal bytes/second, and delays are nanoseconds.
 The 1-GB configuration uses exactly 1,000,000,000 bytes **per producer**. The

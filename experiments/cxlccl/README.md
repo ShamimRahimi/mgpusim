@@ -149,11 +149,14 @@ results are under `results/trace-replay/` and `results/trace-replay-gemm/`. See
 
 ```sh
 go run ./amd/samples/cxlccl -config experiments/cxlccl/configs/reducescatter.json
+go run ./amd/samples/cxlccl -config experiments/cxlccl/configs/reducescatter-near-memory.json
 python3 experiments/cxlccl/reduce_scatter.py
 ```
 
-ReduceScatter requires staged reduction; direct/reuse/promote are rejected until
-near-memory reduction exists. The sweep compares its shard traffic with
-AllGather for 2/3/6 ranks and 4/8/16 chunks, writing to
+Default ReduceScatter requires staged reduction. Setting `"reduction":
+"near_memory"` allows direct/oracle/reuse/promote paths to reduce without HBM;
+those contributions are reported as `near_memory_contributions`. The sweep
+compares AllGather, staged ReduceScatter, and near-memory direct ReduceScatter
+for 2/3/6 ranks and 4/8/16 chunks, writing to
 `experiments/cxlccl/results/reducescatter/`. See
 [the ReduceScatter path](../../docs/cxl-ccl-reduce-scatter.md).

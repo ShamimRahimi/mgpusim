@@ -172,15 +172,16 @@ Profiles and sweeps are under `experiments/cxlccl/reuse-profiles/` and
 
 ### ReduceScatter
 
-`workload=reducescatter` is now implemented as a staged reduction: each rank
-owns a contiguous output shard, seeds it with its local contribution, and
-reduces remote contributions after staging. The functional model uses byte-wise
-XOR for deterministic verification. Non-staged tiering is rejected because
-near-memory reduction is not implemented. The default three-rank/eight-chunk
-run verifies all payloads with 2/3/3 reduced chunks and 4/6/6 remote
+`workload=reducescatter` supports two reduction modes. `reduction=staged`
+(default) requires `tiering=stage`; `reduction=near_memory` lets direct paths
+reduce contributions without HBM and reports `near_memory_contributions`. Each
+rank owns a contiguous output shard and uses byte-wise XOR for deterministic
+functional verification, not floating-point reduction. The default
+three-rank/eight-chunk run verifies 2/3/3 reduced chunks and 4/6/6 remote
 contributions. A six-rank/eight-chunk run moves 40 remote contributions versus
-240 for AllGather and finishes in 23,525.149 ns versus 56,628.928 ns. See
-[the ReduceScatter path](cxl-ccl-reduce-scatter.md).
+240 for AllGather and finishes in 23,525.149 ns versus 56,628.928 ns.
+Near-memory direct ReduceScatter keeps that timing and uses 0 B HBM instead of
+24,576 B. See [the ReduceScatter path](cxl-ccl-reduce-scatter.md).
 
 ### Peak-performance baseline
 

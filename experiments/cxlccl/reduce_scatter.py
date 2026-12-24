@@ -23,13 +23,19 @@ def command(*args):
 
 
 def scenarios(base):
+    variants = [
+        ("allgather", "stage", "staged"),
+        ("reducescatter", "stage", "staged"),
+        ("reducescatter", "direct", "near_memory"),
+    ]
     for ranks in [2, 3, 6]:
         for chunks in [4, 8, 16]:
-            for workload in ["allgather", "reducescatter"]:
-                yield (f"{workload}-r{ranks}-c{chunks}",
+            for workload, tiering, reduction in variants:
+                label = "reducescatter-near" if reduction == "near_memory" else workload
+                yield (f"{label}-r{ranks}-c{chunks}",
                        dict(base, workload=workload, ranks=ranks, devices=6,
-                            chunk_count=chunks, tiering="stage",
-                            policy="bounded_eager"))
+                            chunk_count=chunks, tiering=tiering,
+                            reduction=reduction, policy="bounded_eager"))
 
 
 def main():
@@ -77,6 +83,8 @@ def main():
                 row = {
                     "scenario": scenario,
                     "workload": config["workload"],
+                    "reduction": config["reduction"],
+                    "tiering": config["tiering"],
                     "ranks": config["ranks"],
                     "chunks": config["chunk_count"],
                     "end_to_end_ns": iteration["end_to_end_ns"],
@@ -91,6 +99,7 @@ def main():
                     "remote_chunks": sum(r["remote_chunks"] for r in ranks),
                     "reduced_chunks": sum(r["reduced_chunks"] for r in ranks),
                     "reduction_contributions": sum(r["reduction_contributions"] for r in ranks),
+                    "near_memory_contributions": sum(r["near_memory_contributions"] for r in ranks),
                     "peak_hbm_bytes": max(r["peak_hbm_bytes"] for r in ranks),
                     "mean_hbm_bytes": sum(r["mean_hbm_bytes"] for r in ranks) / len(ranks),
                 }
