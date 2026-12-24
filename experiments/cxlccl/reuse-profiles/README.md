@@ -7,6 +7,8 @@ per-chunk reuse count derived from observed memory accesses.
 | --- | --- | --- |
 | `vectoradd-emu.json` | MGPUSim emulation, VectorAdd 256×256, `-trace-mem` | 16 accesses/line |
 | `polybench-gemm-64-emu.json` | MGPUSim emulation, PolyBench GEMM 64×64 gfx942, `-trace-mem` | 64 accesses/line |
+| `vectoradd-64-events.jsonl` | Ordered access trace, VectorAdd 64×64 | 12,574 events |
+| `polybench-gemm-32-events.jsonl` | Ordered access trace, PolyBench GEMM 32×32 | 6,310 events |
 | `vectoradd.json` | Accel-Sim `nvidia/trace/testdata/vectoradd` `.traceg` fixture | 1 access/line |
 | `atax-v5.json`, `atax-v6.json` | Accel-Sim atax `.traceg` fixtures | 1 access/line |
 

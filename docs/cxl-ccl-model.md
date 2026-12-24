@@ -187,6 +187,14 @@ timing. The model does not evict unrelated HBM data; capacity fallback is a
 deadlock-safe behavior, not an operating-system page policy. The sweep and
 measured tradeoffs are in [the tiering study](cxl-ccl-tiering.md).
 
+## Trace recording and replay
+
+`-trace-mem-events` records ordered accesses from an emulation benchmark;
+`experiments/cxlccl/trace_replay.py` replays a recorded trace under LRU,
+prefetch-next, and cold-bypass policies. The aggregate reuse profile still feeds
+the CXL tiering model. See
+[the trace-replay study](cxl-ccl-trace-replay.md).
+
 ## Optional progress output
 
 The sample CLI accepts `-progress` to emit checkmarks and periodic status to

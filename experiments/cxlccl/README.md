@@ -120,6 +120,28 @@ Outputs go to `experiments/cxlccl/results/workload-matrix/`. The `oracle`
 policy never stages one-shot chunks: first use is last use, so HBM is not
 allocated for them.
 
+## Trace recording and deterministic replay
+
+Record ordered access events once, then replay the same trace under different
+cache/prefetch/cold-bypass policies:
+
+```sh
+go run ./amd/samples/vectoradd -width 64 -height 64 \
+  -trace-mem -trace-mem-events \
+  -trace-mem-events-output experiments/cxlccl/reuse-profiles/vectoradd-64-events.jsonl \
+  -trace-mem-output /tmp/vectoradd-profile.json \
+  -trace-mem-chunks 8 -disable-rtm
+
+python3 experiments/cxlccl/trace_replay.py \
+  --trace experiments/cxlccl/reuse-profiles/vectoradd-64-events.jsonl \
+  --output experiments/cxlccl/results/trace-replay
+```
+
+The replay reports hit rate, evictions, prefetches, useful prefetches, bypassed
+lines, and fetched bytes with a trace hash in `provenance.json`. Collected
+results are under `results/trace-replay/` and `results/trace-replay-gemm/`. See
+[the trace-replay study](../../docs/cxl-ccl-trace-replay.md).
+
 ## ReduceScatter
 
 ```sh
