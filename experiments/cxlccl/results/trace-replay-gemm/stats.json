@@ -1,0 +1,20 @@
+{
+  "accesses": 6310,
+  "reads": 5286,
+  "writes": 1024,
+  "unique_lines": 204,
+  "line_bytes": 64,
+  "mean_reuse": 30.931372549019606,
+  "median_reuse": 32.0,
+  "max_reuse": 48,
+  "mean_reuse_gap": 50.493449066491976,
+  "max_reuse_gap": 3150,
+  "reuse_histogram": {
+    "1": 1,
+    "11": 5,
+    "12": 3,
+    "13": 2,
+    "32": 192,
+    "48": 1
+  }
+}
