@@ -6,19 +6,20 @@
 <meta name="color-scheme" content="light dark">
 <title>گزارش پیشرفت به سوپروایزر — CXL-CCL</title>
 <style>
-:root{--bg:#fff;--card:#f6f9fc;--fg:#15202b;--muted:#5e6b78;--accent:#0b57d0;--accent2:#0f7b5a;--warn:#b45309;--border:#d6e0e8;--soft:#e8f0fe;--code:#eef2f6}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#171e26;--fg:#e8edf2;--muted:#a7b5c2;--accent:#8ab4f8;--accent2:#7bd8b0;--warn:#f0b35a;--border:#2a3540;--soft:#172a44;--code:#1b232c}}
+:root{--bg:#fff;--card:#f6f9fc;--fg:#15202b;--muted:#5e6b78;--accent:#0b57d0;--accent2:#0f7b5a;--warn:#b45309;--red:#c2410c;--border:#d6e0e8;--soft:#e8f0fe;--soft2:#e8f7ef;--code:#eef2f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#171e26;--fg:#e8edf2;--muted:#a7b5c2;--accent:#8ab4f8;--accent2:#7bd8b0;--warn:#f0b35a;--red:#fb923c;--border:#2a3540;--soft:#172a44;--soft2:#143228;--code:#1b232c}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Geeza Pro","Tahoma","Arial",sans-serif;font-size:15.5px;line-height:1.75;direction:rtl}
-main{max-width:900px;margin:0 auto;padding:20px 16px 70px}
-h1{font-size:clamp(1.45rem,4.5vw,1.95rem);line-height:1.35;margin:4px 0 6px}
-h2{font-size:1.18rem;margin:1.8rem 0 .6rem;padding-top:.45rem;border-top:1px solid var(--border)}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Geeza Pro","Tahoma","Arial",sans-serif;font-size:15.5px;line-height:1.8;direction:rtl}
+main{max-width:920px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:clamp(1.45rem,4.5vw,2rem);line-height:1.35;margin:4px 0 6px}
+h2{font-size:1.18rem;margin:1.9rem 0 .6rem;padding-top:.45rem;border-top:1px solid var(--border)}
 h3{font-size:1.03rem;margin:1rem 0 .35rem;color:var(--accent)}
 p{margin:.5rem 0}
 .meta{color:var(--muted);font-size:.9rem;margin-bottom:10px}
 .badges span{display:inline-block;background:var(--soft);color:var(--accent);border:1px solid var(--border);border-radius:999px;padding:.1rem .55rem;font-size:.76rem;font-weight:700;margin:0 .15rem .3rem 0}
-.summary{background:var(--card);border:1px solid var(--border);border-right:5px solid var(--accent);border-radius:12px;padding:12px 14px;margin:12px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}
+.tldr{background:var(--card);border:1px solid var(--border);border-right:5px solid var(--accent);border-radius:12px;padding:12px 14px;margin:12px 0}
+.tldr ul{margin:.35rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:10px 0}
 .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
 .card h3{margin-top:0}
 .num{font-size:1.35rem;font-weight:800;color:var(--accent)}
@@ -26,148 +27,246 @@ p{margin:.5rem 0}
 ul,ol{padding-right:1.25rem;padding-left:0}
 li{margin:.25rem 0}
 code{background:var(--code);padding:.08em .32em;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:.85em;direction:ltr;unicode-bidi:isolate;display:inline-block}
+.tech{direction:ltr;display:inline-block;unicode-bidi:isolate}
 table{width:100%;border-collapse:collapse;margin:.65rem 0 1rem;font-size:.85rem;display:block;overflow-x:auto}
 th,td{border:1px solid var(--border);padding:.42rem .5rem;text-align:right;vertical-align:top}
 th{background:var(--soft)}
 .figure{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;margin:12px 0;overflow-x:auto}
-.figure svg{display:block;width:100%;min-width:620px;height:auto}
+.figure svg{display:block;width:100%;min-width:620px;height:auto;direction:ltr}
 .figcap{font-size:.83rem;color:var(--muted);text-align:center;margin-top:5px}
-.bars{display:grid;gap:7px;margin:8px 0}
-.bar-row{display:grid;grid-template-columns:minmax(140px,1.2fr) 3fr auto;gap:8px;align-items:center;font-size:.85rem}
-.bar-track{height:14px;background:var(--soft);border-radius:999px;overflow:hidden}
+.bars{display:grid;gap:8px;margin:10px 0}
+.bar-row{display:grid;grid-template-columns:minmax(165px,1.35fr) 2.6fr auto;gap:8px;align-items:center;font-size:.84rem}
+.bar-label{direction:ltr;text-align:right;font-family:ui-monospace,Menlo,monospace;font-size:.8rem}
+.bar-track{height:15px;background:var(--soft);border-radius:999px;overflow:hidden}
 .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px}
-.bar-val{font-weight:700;min-width:46px;text-align:left;direction:ltr}
+.bar-fill.alt{background:linear-gradient(90deg,var(--warn),#f59e0b)}
+.bar-val{font-weight:700;min-width:52px;text-align:left;direction:ltr;font-size:.82rem}
 .note{background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:10px 0}
+.note2{background:var(--soft2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:10px 0}
 .warn{background:color-mix(in srgb,var(--warn) 10%,var(--card));border-right:4px solid var(--warn);border-radius:10px;padding:9px 12px;margin:10px 0}
-@media print{body{font-size:10.2pt;background:#fff}.figure,table,.card,.summary{break-inside:avoid}main{max-width:none;padding:0}}
+details{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:10px 0}
+summary{cursor:pointer;font-weight:700;color:var(--accent)}
+@media print{body{font-size:10.2pt;background:#fff}.figure,table,.card,.tldr{break-inside:avoid}main{max-width:none;padding:0}}
 </style>
 </head>
 <body>
 <main>
-<div class="badges"><span>CXL-CCL</span><span>گزارش پیشرفت</span><span>۲۴ دسامبر ۲۰۲۶</span><span>branch cxl-ccl</span></div>
+<div class="badges"><span>CXL-CCL</span><span>گزارش پیشرفت</span><span>۲۴ دسامبر ۲۰۲۶</span><span>branch cxl-ccl</span><span>commit 40033ed5</span></div>
 <h1>گزارش پیشرفت به سوپروایزر</h1>
-<p class="meta">چه چیزی اضافه شد، چرا اضافه شد، و نتیجهٔ هر بخش چیست. همهٔ اعداد خروجی مدل معماری‌اند، نه اندازه‌گیری سخت‌افزار.</p>
+<p class="meta">چه چیزی اضافه شد، چرا اضافه شد، چطور کار می‌کند، و نتیجهٔ هر بخش چیست. همهٔ اعداد خروجی <strong>مدل معماری</strong> هستند، نه measurement روی CXL hardware.</p>
 
-<div class="summary">
-<strong>خلاصهٔ اجرایی:</strong> در این مرحله پنج شکاف اصلی را بستیم: خط پایهٔ پیک عملکرد، سیاست دادهٔ سرد، مسیر near-memory برای ReduceScatter، ثبت/replay قطعی trace، و پوشش گستردهٔ تست و بنچمارک. همهٔ ۶۶۶ حالت ماتریس گسترده payload verification را پاس کردند و تست‌های Go و lint تمیز هستند.
+<div class="tldr">
+<strong>خلاصهٔ اجرایی:</strong> در این مرحله پنج شکاف اصلی بسته شد:
+<ul>
+<li><strong>Peak performance baseline</strong> برای اینکه بفهمیم هر policy چقدر به سقف نزدیک است.</li>
+<li><strong>Oracle cold-data policy</strong> برای اینکه one-shot data بی‌خودی HBM مصرف نکند.</li>
+<li><strong>Near-memory reduction</strong> برای ReduceScatter بدون HBM.</li>
+<li><strong>Trace capture + deterministic replay</strong> برای مقایسهٔ منصفانهٔ policyها روی accessهای یکسان.</li>
+<li><strong>Broad benchmark/test matrix</strong>: ۶۶۶ حالت benchmark و ۲۵۲ حالت تست Go.</li>
+</ul>
 </div>
 
-<h2>۱. چرا این تغییرات لازم بود؟</h2>
+<h2>۱. مسئله از کجا شروع شد؟</h2>
+<p>مدل قبلی می‌توانست چند policy را اجرا کند، ولی برای گزارش علمی سه ضعف داشت:</p>
 <table>
-<tr><th>مشکل قبلی</th><th>راه‌حل این مرحله</th></tr>
-<tr><td>نمی‌دانستیم هر سیاست چقدر به سقف عملکرد نزدیک است.</td><td>محاسبهٔ پیک و <code>peak_efficiency</code> برای هر نتیجه.</td></tr>
-<tr><td>دادهٔ یک‌بارمصرف هم وارد HBM می‌شد و فضا مصرف می‌کرد.</td><td>سیاست <code>oracle</code>: دادهٔ سرد مستقیم، دادهٔ گرم stage.</td></tr>
-<tr><td>ReduceScatter فقط با reduction مرحله‌ای در HBM کار می‌کرد.</td><td>حالت <code>reduction=near_memory</code> با مصرف HBM صفر.</td></tr>
-<tr><td>مقایسهٔ سیاست‌ها روی accessهای واقعی و تکراری ممکن نبود.</td><td>ثبت trace با <code>-trace-mem-events</code> و replay قطعی در <code>trace_replay.py</code>.</td></tr>
-<tr><td>بنچمارک‌ها محدود به چند سناریو و دو profile بودند.</td><td>ماتریس ۶۶۶ حالته، تست ماتریسی ۲۵۲ حالته، و ۵ profile واقعی.</td></tr>
+<tr><th>مشکل</th><th>راه‌حل این مرحله</th><th>نتیجهٔ قابل اندازه‌گیری</th></tr>
+<tr><td>هیچ سقفی برای performance نداشتیم؛ نمی‌دانستیم یک policy چقدر به hardware limit نزدیک است.</td><td>محاسبهٔ <span class="tech">peak roofline</span> و <code>peak_efficiency</code> برای هر configuration.</td><td>AllGather پیش‌فرض ۸۰.۹٪ peak؛ VectorAdd ۹۸.۶٪؛ GEMM ۹۹.۵٪.</td></tr>
+<tr><td>داده‌های <strong>cold</strong> (یک‌بارمصرف) هم وارد HBM می‌شدند.</td><td>Policy جدید <code>oracle</code>: cold data مستقیم، warm/high-reuse data با <code>stage</code>.</td><td>در 64KiB AllGather زمان ثابت 19,768.534ns، ولی HBM از 24,576B به <strong>0B</strong>.</td></tr>
+<tr><td>ReduceScatter فقط با reduction مرحله‌ای در HBM ممکن بود.</td><td>حالت <code>reduction=near_memory</code> که direct/oracle/reuse/promote را مجاز می‌کند.</td><td>در 3 ranks / 8 chunks زمان 13,502.711ns و HBM <strong>0B</strong>.</td></tr>
+<tr><td>مقایسهٔ policyها روی accessهای واقعی و تکراری ممکن نبود.</td><td>ثبت ordered access trace و replay قطعی با زمان‌های قابل‌تنظیم.</td><td>VectorAdd efficiency از 0.152 (no cache) به 0.745 (LRU) و 0.832 (prefetch-next).</td></tr>
+<tr><td>پوشش benchmark و تست محدود بود.</td><td>Broad matrix، تست ماتریسی Go، و ۵ real profile از emulation.</td><td>۶۶۶/۶۶۶ حالت payload-verified؛ peak efficiency از 0.06 تا 0.998.</td></tr>
 </table>
 
 <h2>۲. چه چیزهایی اضافه شد؟</h2>
-<div class="grid">
-<div class="card"><h3>خط پایهٔ پیک</h3><p class="small">حد پایین زمان از روی پهنای باند و کار محاسباتی؛ همراه با گلوگاه (compute، switch، device، GPU) و throughput پیک.</p></div>
-<div class="card"><h3>سیاست oracle</h3><p class="small">اگر reuse برابر ۱ باشد، chunk اصلاً HBM نمی‌گیرد؛ برای reuse بیشتر stage می‌کند.</p></div>
-<div class="card"><h3>ReduceScatter دوحالته</h3><p class="small">حالت staged پیش‌فرض و حالت <code>near_memory</code> که direct/oracle/reuse/promote را برای ReduceScatter مجاز می‌کند.</p></div>
-<div class="card"><h3>ثبت و replay trace</h3><p class="small">ترتیب accessها در JSONL ثبت می‌شود؛ replay با سیاست‌های none/LRU/prefetch-next/cold-bypass و تخمین زمان و efficiency.</p></div>
-<div class="card"><h3>گزارش پیشرفت اجرا</h3><p class="small">فلگ <code>-progress</code> روی stderr علامت ✓ و وضعیت زمان/مصرف را چاپ می‌کند؛ stdout همچنان JSON معتبر است.</p></div>
-<div class="card"><h3>پوشش گسترده‌تر</h3><p class="small">۶۶۶ حالت ماتریس گسترده، تست ماتریسی Go، و profileهای VectorAdd، GEMM، Jacobi2D، HotSpot و Black-Scholes.</p></div>
+
+<h3>۲.۱ Peak performance baseline</h3>
+<p>یک <strong>roofline</strong> نظری برای هر configuration محاسبه می‌شود: کمترین زمان ممکن با bandwidthهای تنظیم‌شده، با فرض perfect load balance، perfect overlap بین read/write/compute، و HBM نامحدود. هزینه‌های startup، access latency، Doorbell و protocol overhead در peak لحاظ نمی‌شوند.</p>
+<div class="note">
+<code>compute_bound = max over ranks(remote_contributions × reuse × compute_ns)</code><br>
+<code>comm_bound = max(switch, device, aggregate, gpu bounds)</code><br>
+<code>peak_time = max(compute_bound, comm_bound)</code><br>
+<code>peak_efficiency = peak_time / actual_time</code>
 </div>
+<ul>
+<li>هر result حالا فیلد <code>peak</code> دارد: <code>peak_time_ns</code>، <code>compute_bound_ns</code>، <code>comm_bound_ns</code>، <code>peak_throughput_gbps</code>، <code>peak_efficiency</code>، و <code>bottleneck</code>.</li>
+<li>فلگ <code>-peak</code> فقط peak یک configuration را بدون اجرای simulation چاپ می‌کند.</li>
+<li>اسکریپت <code>experiments/cxlccl/peak.py</code> ماتریس ۳۷ حالته از workload/rank/chunk/bandwidth/reuse/compute را می‌سازد.</li>
+</ul>
+<div class="bars">
+<div class="bar-row"><span class="bar-label">AllGather stage (default)</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd stage</span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val">0.986</span></div>
+<div class="bar-row"><span class="bar-label">GEMM stage</span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val">0.995</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd LRU replay</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
+<div class="bar-row"><span class="bar-label">GEMM prefetch-next 256</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+</div>
+<div class="figcap">Peak efficiency نسبت به ideal all-hit/all-overlap bound. هرچه به ۱ نزدیک‌تر، بهتر.</div>
 
-<h2>۳. نتایج کلیدی</h2>
-
-<h3>الف) پیک و efficiency</h3>
-<p>مثال‌ها: AllGather پیش‌فرض ۱۶٬۰۰۰ نانوثانیه پیک و ۱۹٬۷۶۸.۵ نانوثانیه stage (۸۰.۹٪ پیک). با compute صفر، پیک switch-bound و ۷٬۳۷۲.۸ نانوثانیه است. VectorAdd و GEMM به‌ترتیب ۹۸.۶٪ و ۹۹.۵٪ پیک هستند.</p>
-
-<h3>ب) tiering و دادهٔ سرد</h3>
+<h3>۲.۲ Oracle policy برای cold data</h3>
+<p>پنج policy در <code>Config.Tiering</code> داریم:</p>
 <table>
-<tr><th>حالت</th><th>زمان</th><th>HBM</th><th>نکته</th></tr>
-<tr><td>AllGather 64KiB، reuse=1، stage</td><td>19,768.534 ns</td><td>24,576 B</td><td>رفتار مقاله</td></tr>
-<tr><td>همان، oracle</td><td>19,768.534 ns</td><td><strong>0 B</strong></td><td>بدون افت زمان، حذف کامل HBM</td></tr>
-<tr><td>reuse=8، HBM تنگ، stage</td><td>209,507.766 ns</td><td>32,768 B</td><td>۳۳ fallback</td></tr>
-<tr><td>reuse=8، HBM تنگ، promote</td><td><strong>165,031.966 ns</strong></td><td>8,192 B</td><td>۲۱.۲٪ بهتر</td></tr>
+<tr><th>Policy</th><th>رفتار</th></tr>
+<tr><td><code>stage</code></td><td>رفتار مقاله: هر chunk دریافت‌شده به HBM کپی می‌شود و تا پایان compute می‌ماند.</td></tr>
+<tr><td><code>direct</code></td><td>هیچ HBM مصرف نمی‌کند؛ هر compute access از CXL خوانده می‌شود.</td></tr>
+<tr><td><code>reuse</code></td><td>اگر <code>reuse_count &lt;= promotion_threshold</code> باشد direct، وگرنه stage.</td></tr>
+<tr><td><code>promote</code></td><td>اول direct؛ بعد از <code>promotion_threshold</code> access، اگر HBM جا باشد copy به HBM و بقیه accessها از HBM.</td></tr>
+<tr><td><code>oracle</code></td><td>با دانستن reuse: اگر <code>reuse == 1</code> باشد (cold/one-shot) هرگز HBM نمی‌گیرد؛ دادهٔ warm/high-reuse را stage می‌کند.</td></tr>
 </table>
+<p>نکتهٔ کلیدی برای cold data: اگر اولین استفاده آخرین استفاده هم هست، چرا باید HBM بگیرد؟</p>
+<div class="bars">
+<div class="bar-row"><span class="bar-label">Cold data: stage HBM</span><div class="bar-track"><div class="bar-fill alt" style="width:100%"></div></div><span class="bar-val">24,576 B</span></div>
+<div class="bar-row"><span class="bar-label">Cold data: oracle HBM</span><div class="bar-track"><div class="bar-fill" style="width:1%"></div></div><span class="bar-val">0 B</span></div>
+</div>
+<p class="small">زمان هر دو حالت 19,768.534ns است؛ oracle فقط HBM residency را حذف می‌کند. برای warm data (reuse=16) هر دو policy 32,768B و 259,768.535ns هستند.</p>
 
-<h3>ج) ReduceScatter و near-memory</h3>
+<h3>۲.۳ ReduceScatter و near-memory reduction</h3>
+<p>ReduceScatter در دو حالت اجرا می‌شود:</p>
+<ul>
+<li><code>reduction=staged</code> (default): باید <code>tiering=stage</code> باشد؛ remote contributionها در HBM reduce می‌شوند.</li>
+<li><code>reduction=near_memory</code>: مسیرهای <code>direct</code>، <code>oracle</code>، <code>reuse</code> و <code>promote</code> مجاز می‌شوند و contributionها بدون HBM در واحد near-memory reduce می‌شوند. متریک <code>near_memory_contributions</code> اضافه شد.</li>
+</ul>
 <table>
 <tr><th>Ranks / Chunks</th><th>AllGather</th><th>ReduceScatter staged</th><th>ReduceScatter near-memory</th></tr>
 <tr><td>3 / 8</td><td>19,768.534 ns / 48 remote</td><td>13,502.711 ns / 16 remote / 24,576 B</td><td>13,502.711 ns / <strong>0 B</strong></td></tr>
 <tr><td>6 / 8</td><td>56,628.928 ns / 240 remote</td><td>23,525.149 ns / 40 remote / 24,576 B</td><td>23,525.149 ns / <strong>0 B</strong></td></tr>
 </table>
-<p class="small">در این مدل near-memory فعلاً زمان را تغییر نمی‌دهد و HBM را حذف می‌کند؛ هزینه و پهنای باند واحد reduction هنوز پارامتر جداگانه ندارد.</p>
+<p class="small">فعلاً هزینه و bandwidth واحد near-memory reduction پارامتر جداگانه ندارد؛ time همان مدل قبلی است و صرفه‌جویی اصلی HBM residency است.</p>
 
-<h3>د) replay زمان‌دار روی trace واقعی</h3>
-<div class="figure">
-<div class="bars">
-<div class="bar-row"><span>VectorAdd — بدون cache</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
-<div class="bar-row"><span>VectorAdd — LRU</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
-<div class="bar-row"><span>VectorAdd — prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
-<div class="bar-row"><span>GEMM — LRU 256</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
-<div class="bar-row"><span>GEMM — prefetch-next 256</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+<h3>۲.۴ Trace capture و deterministic replay</h3>
+<p>ایده: یک بار benchmark را اجرا می‌کنیم، ترتیب accessها را ثبت می‌کنیم، بعد هر policy جدید را روی همان trace تکرار می‌کنیم تا مقایسه منصفانه باشد.</p>
+<div class="note">
+<strong>مرحلهٔ ۱ — Capture:</strong> <code>-trace-mem -trace-mem-events -trace-mem-events-output trace.jsonl</code><br>
+هر خط JSONL: <code>{"n":0,"line":...,"address":...,"bytes":8,"write":false}</code><br>
+<strong>مرحلهٔ ۲ — Replay:</strong> <code>python3 experiments/cxlccl/trace_replay.py --trace trace.jsonl --output ...</code>
 </div>
-<div class="figcap">efficiency نسبت به cache ایده‌آل؛ زمان‌ها تخمین سریالی و قابل‌تنظیم هستند، نه زمان‌بندی دقیق GPU.</div>
+<p>Policyهای فعلی replay:</p>
+<table>
+<tr><th>Policy</th><th>رفتار</th></tr>
+<tr><td><code>none</code></td><td>بدون cache؛ هر access یک fetch.</td></tr>
+<tr><td><code>lru</code></td><td>LRU cache با ظرفیت مشخص بر حسب line.</td></tr>
+<tr><td><code>prefetch-next</code></td><td>LRU به‌همراه prefetch خط بعدی روی miss.</td></tr>
+<tr><td><code>cold-bypass</code></td><td>دو pass: خط‌هایی که total reuse آن‌ها کمتر از threshold است اصلاً وارد cache نمی‌شوند.</td></tr>
+</table>
+<p>برای هر row، زمان تخمینی و efficiency هم حساب می‌شود:</p>
+<div class="note">
+<code>ideal_time = accesses × hit_latency + unique_lines × line_bytes / bandwidth</code><br>
+<code>estimated_time = hits × hit_latency + misses × miss_latency + prefetch_issued × prefetch_latency + bytes_fetched / bandwidth</code><br>
+<code>peak_efficiency = ideal_time / estimated_time</code>
 </div>
+<p class="small">پیش‌فرض‌ها: hit_latency=100ns، miss_latency=658ns، prefetch_latency=100ns، bandwidth=20GB/s. این یک تخمین سریالی است، نه cycle-accurate GPU timing.</p>
+<table>
+<tr><th>Trace</th><th>Orthogonal stats</th><th>LRU efficiency</th><th>prefetch-next efficiency</th></tr>
+<tr><td>VectorAdd 64×64 (12,574 events)</td><td>772 unique lines، mean reuse 16.29</td><td>0.745</td><td>0.832 (387 prefetches، 385 useful)</td></tr>
+<tr><td>PolyBench GEMM 32×32 (6,310 events)</td><td>204 unique lines، mean reuse 30.93</td><td>0.847 (capacity 256)</td><td>0.903 (capacity 256، 103/101 useful)</td></tr>
+</table>
 
-<h3>ه) پوشش بنچمارک و تست</h3>
+<h3>۲.۵ Broad benchmark/test matrix و real profiles</h3>
 <ul>
-<li><strong>۶۶۶ حالت ماتریس گسترده:</strong> ۴۲۰ حالت اندازه/chunk/reuse، ۱۰۲ حالت rank/layout، ۱۴۴ حالت فشار HBM؛ همه payload-verified.</li>
-<li><strong>۵ profile واقعی از emulation:</strong> VectorAdd، GEMM، Jacobi2D، HotSpot، Black-Scholes با mean reuse از ۱۵.۸ تا حدود ۶۴.</li>
-<li><strong>تست ماتریسی Go (۲۵۲ ترکیب):</strong> بررسی verify بودن payload، پایین‌تر نبودن زمان از پیک، معتبر بودن efficiency و monotonicity.</li>
-<li><strong>تست‌های <code>-race</code> و lint:</strong> بدون خطا.</li>
+<li><strong>666 verified configurations</strong> در <code>broad_matrix.py</code>:
+<ul>
+<li>420 حالت size/chunk/reuse: message 4/16/64/256KiB، chunks 1/4/8/16/32، reuse 1/4/16.</li>
+<li>102 حالت layout: ranks 2/3/6، chunks 4/8/16، reuse 1/16.</li>
+<li>144 حالت HBM pressure: HBM budget برابر 0، 0.25×، 0.5×، 1×، 2×، 8× message، reuse 1/4/16.</li>
 </ul>
+</li>
+<li><strong>۲۵۲ حالت تست Go</strong> در <code>matrix_test.go</code>: workload/tiering/reduction/reuse/chunk/HBM؛ بررسی payload verification، <code>actual_time ≥ peak_time</code>، valid بودن efficiency و monotonicity.</li>
+<li><strong>۵ real profile</strong> از emulation: VectorAdd (mean reuse ۱۶.۳)، GEMM (~۶۴)، Jacobi2D (۳۴.۳)، HotSpot (۲۵.۱)، Black-Scholes (۱۵.۸).</li>
+</ul>
+<div class="figure">
+<svg viewBox="0 0 780 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Peak efficiency vs message size">
+<rect x="0" y="0" width="780" height="340" fill="none"/>
+<g stroke="#9aa7b4" stroke-width="1" opacity="0.45">
+<line x1="70" y1="290" x2="730" y2="290"/><line x1="70" y1="207" x2="730" y2="207"/><line x1="70" y1="123" x2="730" y2="123"/><line x1="70" y1="40" x2="730" y2="40"/>
+</g>
+<g font-size="12" fill="#5e6b78" text-anchor="end">
+<text x="60" y="294">40%</text><text x="60" y="211">60%</text><text x="60" y="127">80%</text><text x="60" y="44">100%</text>
+</g>
+<g font-size="12" fill="#5e6b78" text-anchor="middle">
+<text x="100" y="315">4 KiB</text><text x="280" y="315">16 KiB</text><text x="460" y="315">64 KiB</text><text x="640" y="315">256 KiB</text>
+</g>
+<text x="20" y="175" font-size="12" fill="#5e6b78" transform="rotate(-90 20 175)">peak efficiency</text>
+<polyline fill="none" stroke="#0f7b5a" stroke-width="3" points="100,43.3 280,44.2 460,46.3 640,55.4"/>
+<polyline fill="none" stroke="#0b57d0" stroke-width="3" points="100,90 280,96.3 460,119.6 640,177.5"/>
+<polyline fill="none" stroke="#b45309" stroke-width="3" stroke-dasharray="7 5" points="100,59.2 280,61.3 460,70 640,103.8"/>
+<polyline fill="none" stroke="#c2410c" stroke-width="3" stroke-dasharray="7 5" points="100,221.3 280,233.3 460,271.7 640,236.7"/>
+<g font-size="13">
+<rect x="420" y="18" width="12" height="4" fill="#0f7b5a"/><text x="440" y="24" fill="#15202b" font-family="sans-serif" font-size="12">AllGather warm (reuse 16)</text>
+<rect x="420" y="318" width="12" height="4" fill="#0b57d0"/><text x="440" y="324" fill="#15202b" font-family="sans-serif" font-size="12">AllGather cold (reuse 1)</text>
+</g>
+<g font-size="13">
+<rect x="70" y="18" width="12" height="4" fill="#b45309"/><text x="90" y="24" fill="#15202b" font-family="sans-serif" font-size="12">ReduceScatter warm</text>
+<rect x="70" y="318" width="12" height="4" fill="#c2410c"/><text x="90" y="324" fill="#15202b" font-family="sans-serif" font-size="12">ReduceScatter cold</text>
+</g>
+</svg>
+<div class="figcap">peak efficiency بر حسب message size (chunks=8، HBM roomy) از broad matrix؛ cold data با large message فاصله بیشتری از peak دارد.</div>
+</div>
+<div class="bars">
+<div class="bar-row"><span class="bar-label">Tight HBM: model reuse=8</span><div class="bar-track"><div class="bar-fill" style="width:21.2%"></div></div><span class="bar-val">+21.2%</span></div>
+<div class="bar-row"><span class="bar-label">Tight HBM: VectorAdd</span><div class="bar-track"><div class="bar-fill" style="width:34.2%"></div></div><span class="bar-val">+34.2%</span></div>
+<div class="bar-row"><span class="bar-label">Tight HBM: GEMM</span><div class="bar-track"><div class="bar-fill" style="width:38.0%"></div></div><span class="bar-val">+38.0%</span></div>
+</div>
+<div class="figcap">بهبود <code>promote</code> نسبت به <code>stage</code> با fallback زیر HBM pressure (زمان کمتر بهتر).</div>
 
-<h2>۴. چه چیزی اثبات شده و چه چیزی نه؟</h2>
+<h3>۲.۶ Optional progress logging</h3>
+<p>فلگ <code>-progress</code> روی stderr علامت‌های ✓ و وضعیت لحظه‌ای چاپ می‌کند: config، iteration start، هر چند هزار event (events/time/consumed/active)، iteration done، و complete. خروجی JSON روی stdout دست‌نخورده می‌ماند و پیش‌فرض خاموش است.</p>
+
+<h2>۳. نتیجه‌گیری: چه چیزی ثابت شد و چه چیزی نه؟</h2>
 <div class="grid">
 <div class="card">
 <h3>در مدل نشان داده شد</h3>
 <ul>
-<li>دادهٔ یک‌بارمصرف را می‌توان بدون HBM مصرف کرد، بدون افت زمان مدل.</li>
-<li>دادهٔ پرتکرار باید stage شود؛ direct در VectorAdd/GEMM حدود ۱.۹۴–۱.۹۹ برابر کندتر است.</li>
-<li>زیر فشار HBM، promote بهتر از stage-with-fallback است (۲۱–۳۸٪).</li>
-<li>replay روی trace ثابت، بهبود سیاست prefetch را کمی نشان می‌دهد.</li>
+<li>cold data را می‌توان بدون HBM مصرف کرد؛ oracle زمان را بدتر نمی‌کند و HBM را از 24,576B به 0 می‌رساند.</li>
+<li>warm/high-reuse data باید stage شود؛ direct در VectorAdd/GEMM حدود 1.94–1.99× کندتر است.</li>
+<li>زیر HBM pressure، promote بهتر از stage-with-fallback است: 21.2٪ در مدل، 34.2٪ در VectorAdd، 38.0٪ در GEMM.</li>
+<li>ReduceScatter فقط شارد خودش را می‌خواند (40 remote contribution در برابر 240 برای AllGather در 6 ranks/8 chunks).</li>
+<li>replay روی trace ثابت بهبود prefetch را کمی نشان می‌دهد: VectorAdd از 0.745 به 0.832، GEMM تا 0.903.</li>
+<li>broad matrix هر 666 configuration را payload-verified پاس کرد.</li>
 </ul>
 </div>
 <div class="card">
-<h3>هنوز اثبات نشده / محدودیت</h3>
+<h3>محدودیت‌ها — هنوز اثبات نشده</h3>
 <ul>
-<li>این‌ها مدل معماری‌اند، نه اندازه‌گیری CXL hardware.</li>
-<li><code>direct</code> فرض مسیر مستقیم GPU→CXL دارد.</li>
-<li>هزینه/پهنای باند واحد near-memory reduction مدل نشده.</li>
-<li><code>oracle/reuse</code> از دانستن reuse_count استفاده می‌کنند؛ predictor واقعی لازم است.</li>
-<li>replay به مدل کامل CU/L1/L2 و کالیبراسیون وصل نیست.</li>
+<li>همه‌چیز <strong>مدل معماری</strong> است، نه CXL hardware measurement.</li>
+<li><code>direct</code> فرض می‌کند GPU مسیر مستقیم به CXL دارد؛ GPUهای فعلی معمولاً ندارند.</li>
+<li>هزینه/bandwidth واحد near-memory reduction پارامتر جداگانه ندارد.</li>
+<li><code>oracle/reuse</code> از دانستن <code>reuse_count</code> استفاده می‌کنند؛ predictor واقعی online لازم است.</li>
+<li>replay زمان‌دار، تخمین سریالی است و به مدل کامل CU/L1/L2 وصل نیست.</li>
+<li>کالیبراسیون latency/bandwidth/HBM با سخت‌افزار انجام نشده.</li>
 </ul>
 </div>
 </div>
 
-<div class="warn">
-<strong>نکتهٔ گزارش:</strong> اعداد این گزارش برای مقایسهٔ داخلی سیاست‌ها و نشان دادن روند طراحی معتبرند؛ برای ادعای speedup واقعی روی سخت‌افزار، کالیبراسیون و اتصال به مدل زمان‌بندی کامل لازم است.
-</div>
-
-<h2>۵. قدم‌های بعدی پیشنهادی</h2>
+<h2>۴. قدم‌های بعدی و سؤال‌ها</h2>
 <ol>
-<li><strong>اتصال replay به مدل کامل زمان‌بندی:</strong> استفاده از CU/L1/L2 و پارامترهای کالیبره‌شدهٔ CXL به‌جای تخمین سریالی.</li>
-<li><strong>مدل‌سازی هزینهٔ واحد near-memory reduction:</strong> latency، bandwidth و هم‌زمانی آن با compute.</li>
-<li><strong>جایگزینی oracle با predictor:</strong> تشخیص online دادهٔ سرد/گرم یا استفاده از hintهای collective/framework.</li>
-<li><strong>گسترش benchmarkهای واقعی:</strong> افزودن workloadهای بیشتر (SHOC، بقیهٔ Rodinia/PolyBench/Tango) و اندازه‌های بزرگ‌تر.</li>
-<li><strong>کالیبراسیون:</strong> تنظیم latency/bandwidth/HBM با اعداد مقاله و سخت‌افزار واقعی.</li>
+<li><strong>اتصال trace replay به timing model کامل:</strong> استفاده از CU/L1/L2 و پارامترهای calibrated CXL به‌جای تخمین سریالی.</li>
+<li><strong>مدل‌سازی هزینهٔ near-memory reduction unit:</strong> latency، bandwidth و هم‌زمانی با compute.</li>
+<li><strong>جایگزینی oracle با predictor:</strong> تشخیص online cold/warm یا semantic hint از collective/framework.</li>
+<li><strong>گسترش real benchmarkها:</strong> اضافه کردن workloadهای بیشتر از SHOC، Rodinia، PolyBench و Tango و اندازه‌های بزرگ‌تر.</li>
+<li><strong>کالیبراسیون:</strong> تنظیم پارامترها با اعداد مقاله و hardware واقعی.</li>
 </ol>
-
 <h3>سؤال‌هایی برای تصمیم‌گیری در جلسه</h3>
 <ul>
 <li>اولویت بعدی: اتصال به مدل کامل زمان‌بندی یا گسترش benchmarkهای واقعی؟</li>
-<li>برای این مرحله، نتیجهٔ مدل + trace کافی است یا اندازه‌گیری سخت‌افزاری هم لازم است؟</li>
+<li>برای این مرحله، نتیجهٔ مدل + trace کافی است یا measurement سخت‌افزاری هم لازم است؟</li>
 <li>target venue و timeline چه باشد؟</li>
 </ul>
 
-<h2>۶. شواهد و مسیر فایل‌ها</h2>
+<h2>۵. شواهد و مسیر فایل‌ها</h2>
 <ul>
-<li><code>docs/cxl-ccl-peak.md</code> — تعریف پیک و مفروضات</li>
-<li><code>docs/cxl-ccl-tiering.md</code> — سیاست‌ها و oracle</li>
-<li><code>docs/cxl-ccl-reduce-scatter.md</code> — ReduceScatter و near-memory</li>
-<li><code>docs/cxl-ccl-trace-replay.md</code> — ثبت و replay زمان‌دار</li>
+<li><code>docs/cxl-ccl-peak.md</code> — peak roofline و assumptions</li>
+<li><code>docs/cxl-ccl-tiering.md</code> — policyها، oracle و sweepها</li>
+<li><code>docs/cxl-ccl-reduce-scatter.md</code> — ReduceScatter staged/near-memory</li>
+<li><code>docs/cxl-ccl-trace-replay.md</code> — trace capture/replay و timing estimate</li>
 <li><code>docs/cxl-ccl-broad-matrix.md</code> — ماتریس گسترده</li>
-<li>اسکریپت‌های <code>experiments/cxlccl/</code>: <code>peak.py</code>، <code>tiering.py</code>، <code>reduce_scatter.py</code>، <code>trace_replay.py</code>، <code>broad_matrix.py</code></li>
-<li>نتایج: <code>experiments/cxlccl/results/</code> (peak، tiering، reducescatter، trace-replay، broad-matrix)</li>
-<li>آخرین commit: <code>53e888d3</code> روی branch <code>cxl-ccl</code></li>
+<li>اسکریپت‌ها: <code>experiments/cxlccl/peak.py</code>، <code>tiering.py</code>، <code>reduce_scatter.py</code>، <code>trace_replay.py</code>، <code>broad_matrix.py</code></li>
+<li>نتایج: <code>experiments/cxlccl/results/peak/</code>، <code>tiering*/</code>، <code>reducescatter/</code>، <code>trace-replay*/</code>، <code>broad-matrix/</code></li>
+<li>real profiles: <code>experiments/cxlccl/reuse-profiles/</code></li>
+<li>آخرین commit مستندات: <code>40033ed5</code> روی branch <code>cxl-ccl</code></li>
 </ul>
+
+<div class="warn">
+<strong>جملهٔ پایانی برای جلسه:</strong> «این مرحله زیرساخت measurement و مقایسه را کامل کرد: peak baseline، cold-data oracle، near-memory ReduceScatter، trace replay، و پوشش ۶۶۶ حالته/۲۵۲ تستی. نتایج در سطح مدل منسجم هستند؛ قدم بعدی، اتصال به مدل کامل timing و کالیبراسیون با سخت‌افزار است.»
+</div>
 
 </main>
 </body>

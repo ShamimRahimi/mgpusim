@@ -58,7 +58,7 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <div class="tldr">
 <strong>در ۳۰ ثانیه:</strong>
 <ul>
-<li>حالا می‌فهمیم هر سیاست چقدر به <strong>پیک عملکرد</strong> نزدیک است.</li>
+<li>حالا می‌فهمیم هر سیاست چقدر به <strong>peak performance</strong> نزدیک است.</li>
 <li>دادهٔ <strong>یک‌بارمصرف (سرد)</strong> را می‌شناسیم و بی‌خودی وارد HBM نمی‌کنیم.</li>
 <li><strong>ReduceScatter</strong> دو حالت دارد: staged و near-memory.</li>
 <li>می‌توانیم accessهای یک benchmark را <strong>ثبت</strong> کنیم و بعد همان trace را با سیاست‌های مختلف <strong>replay</strong> کنیم.</li>
@@ -70,13 +70,13 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <p>قبلاً مدل می‌گفت «این سیاست بهتر است» یا «آن سیاست بدتر»، ولی سه چیز را نمی‌دانستیم:</p>
 <div class="grid">
 <div class="card warn"><h3>سقف کجاست؟</h3><p class="small">نمی‌دانستیم بهترین عملکرد ممکن با پهنای باند فعلی چقدر است.</p></div>
-<div class="card warn"><h3>دادهٔ سرد چقدر هدر می‌دهد؟</h3><p class="small">داده‌ای که فقط یک بار استفاده می‌شود هم به HBM کپی می‌شد.</p></div>
+<div class="card warn"><h3>دادهٔ cold چقدر هدر می‌دهد؟</h3><p class="small">داده‌ای که فقط یک بار استفاده می‌شود هم به HBM کپی می‌شد.</p></div>
 <div class="card warn"><h3>چطور دو سیاست را منصفانه مقایسه کنیم؟</h3><p class="small">هر بار benchmark جدید، accessها عوض می‌شدند.</p></div>
 </div>
 <p>راه‌حل:</p>
 <ol>
 <li>یک <strong>خط پایهٔ پیک</strong> ساختیم.</li>
-<li>سیاست <strong>oracle</strong> اضافه شد تا دادهٔ سرد وارد HBM نشود.</li>
+<li>سیاست <strong>oracle</strong> اضافه شد تا دادهٔ cold وارد HBM نشود.</li>
 <li>ابزار <strong>ثبت trace و replay</strong> ساختیم.</li>
 <li>ماتریس تست و بنچمارک را خیلی وسیع‌تر کردیم.</li>
 </ol>
@@ -108,10 +108,10 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <rect x="20" y="200" width="140" height="46" rx="10" fill="#fff" stroke="#b45309" stroke-dasharray="6 4"/>
 <text x="90" y="229" text-anchor="middle" font-size="13" fill="#5e6b78">HBM استفاده نمی‌شود</text>
 </svg>
-<div class="figcap">قبل: هر داده‌ای که می‌رسید وارد HBM می‌شد. حالا: دادهٔ سرد مستقیم مصرف می‌شود.</div>
+<div class="figcap">قبل: هر داده‌ای که می‌رسید وارد HBM می‌شد. حالا: دادهٔ cold مستقیم مصرف می‌شود.</div>
 </div>
 
-<h2>۳. پیک عملکرد یعنی چه؟</h2>
+<h2>۳. peak performance یعنی چه؟</h2>
 <p><strong>پیک</strong> یعنی «اگر همه‌چیز ایده‌آل باشد، سریع‌ترین زمان ممکن چقدر است؟» این عدد را از پهنای باند و کار محاسباتی حساب می‌کنیم. بعد می‌گوییم:</p>
 <p style="text-align:center"><code>peak_efficiency = peak_time / actual_time</code></p>
 <p>هرچه به ۱ نزدیک‌تر، یعنی به سقف سخت‌افزار نزدیک‌تر. یک نمودار ساده از نتایج:</p>
