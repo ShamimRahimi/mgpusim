@@ -52,6 +52,9 @@ func (r *Runner) Init() *Runner {
 			log.Printf("-trace-mem is only supported on the emulation platform")
 		} else {
 			r.memProfiler = memtrace.New(*memTraceLineBytes)
+			if *memTraceEvents {
+				r.memProfiler.EnableEvents(*memTraceEventsMax)
+			}
 		}
 	}
 
@@ -197,6 +200,13 @@ func (r *Runner) Run() {
 			log.Printf("memory trace: %v", err)
 		} else {
 			log.Printf("memory trace: wrote %s", *memTraceOutput)
+		}
+		if *memTraceEvents {
+			if err := r.memProfiler.WriteEvents(*memTraceEventsOutput); err != nil {
+				log.Printf("memory trace events: %v", err)
+			} else {
+				log.Printf("memory trace events: wrote %s", *memTraceEventsOutput)
+			}
 		}
 	}
 

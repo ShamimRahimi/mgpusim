@@ -26,6 +26,12 @@ var memTraceChunks = flag.Int("trace-mem-chunks", 8,
 	"Number of logical chunks in the -trace-mem reuse profile")
 var memTraceLineBytes = flag.Uint64("trace-mem-line-bytes", 64,
 	"Cache-line size used by the -trace-mem profiler")
+var memTraceEvents = flag.Bool("trace-mem-events", false,
+	"Record ordered memory accesses for replay (requires -trace-mem)")
+var memTraceEventsOutput = flag.String("trace-mem-events-output", "memtrace-events.jsonl",
+	"Output file for ordered -trace-mem access events")
+var memTraceEventsMax = flag.Int("trace-mem-events-max", 1_000_000,
+	"Maximum ordered access events to record (0 uses the default)")
 var instCountReportFlag = flag.Bool("report-inst-count", false,
 	"Report the number of instructions executed in each compute unit.")
 var cacheLatencyReportFlag = flag.Bool("report-cache-latency", false,

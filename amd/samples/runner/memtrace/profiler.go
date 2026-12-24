@@ -3,6 +3,7 @@
 package memtrace
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -32,14 +33,27 @@ type Profile struct {
 	Histogram     map[string]uint64 `json:"histogram"`
 }
 
+// AccessEvent is one ordered translated memory access in a replay trace.
+type AccessEvent struct {
+	Index   uint64 `json:"n"`
+	Line    uint64 `json:"line"`
+	Address uint64 `json:"address"`
+	Bytes   uint64 `json:"bytes"`
+	Write   bool   `json:"write"`
+}
+
 // Profiler accumulates accesses per cache line. It is safe for concurrent use.
 type Profiler struct {
-	mu        sync.Mutex
-	lineBytes uint64
-	lines     map[uint64]uint64
-	accesses  uint64
-	reads     uint64
-	writes    uint64
+	mu            sync.Mutex
+	lineBytes     uint64
+	lines         map[uint64]uint64
+	accesses      uint64
+	reads         uint64
+	writes        uint64
+	events        []AccessEvent
+	eventsEnabled bool
+	eventsMax     int
+	truncated     bool
 }
 
 // New creates a profiler for the given line size (normally 64 bytes).
@@ -50,17 +64,76 @@ func New(lineBytes uint64) *Profiler {
 	return &Profiler{lineBytes: lineBytes, lines: make(map[uint64]uint64)}
 }
 
+// EnableEvents records ordered accesses up to maxEvents for deterministic
+// replay. A non-positive maxEvents defaults to one million events.
+func (p *Profiler) EnableEvents(maxEvents int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if maxEvents <= 0 {
+		maxEvents = 1_000_000
+	}
+	p.eventsEnabled = true
+	p.eventsMax = maxEvents
+	p.events = make([]AccessEvent, 0, min(maxEvents, 4096))
+}
+
 // Record implements emu.MemoryProfiler.
 func (p *Profiler) Record(access emu.MemoryAccess) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.lines[access.Physical/p.lineBytes]++
+	line := access.Physical / p.lineBytes
+	p.lines[line]++
 	p.accesses++
 	if access.Write {
 		p.writes++
 	} else {
 		p.reads++
 	}
+	if !p.eventsEnabled {
+		return
+	}
+	if len(p.events) >= p.eventsMax {
+		p.truncated = true
+		return
+	}
+	p.events = append(p.events, AccessEvent{
+		Index: uint64(len(p.events)), Line: line, Address: access.Physical,
+		Bytes: access.Size, Write: access.Write,
+	})
+}
+
+// WriteEvents writes the ordered access trace as JSON Lines. It does nothing
+// when event recording was not enabled and refuses to overwrite an existing file.
+func (p *Profiler) WriteEvents(path string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.eventsEnabled {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	writer := bufio.NewWriter(file)
+	for _, event := range p.events {
+		data, marshalErr := json.Marshal(event)
+		if marshalErr != nil {
+			_ = file.Close()
+			return marshalErr
+		}
+		if _, writeErr := writer.Write(append(data, '\n')); writeErr != nil {
+			_ = file.Close()
+			return writeErr
+		}
+	}
+	if err = writer.Flush(); err != nil {
+		_ = file.Close()
+		return err
+	}
+	return file.Close()
 }
 
 // Write emits a chunked reuse profile. It refuses to overwrite an existing file.
