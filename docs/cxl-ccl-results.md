@@ -204,6 +204,22 @@ reaches LRU efficiency 0.847 at 256 lines and prefetch-next 0.903. The timing
 estimate is serialized and configurable, not cycle-level GPU timing. See
 [the trace-replay study](cxl-ccl-trace-replay.md).
 
+### Broad benchmark matrix
+
+`experiments/cxlccl/broad_matrix.py` runs 666 payload-verified configurations:
+420 size/chunk/reuse combinations (4–256 KiB, chunks 1–32, reuse 1/4/16),
+102 rank/layout combinations (ranks 2/3/6), and 144 HBM-pressure combinations
+(0–8× message). All payloads verify; peak efficiency ranges 0.060–0.998. The Go
+test matrix additionally runs workload/tiering/reuse/chunk/HBM combinations and
+checks payload, peak lower-bound, efficiency, and monotonicity invariants. See
+[the broad-matrix study](cxl-ccl-broad-matrix.md).
+
+### More real benchmark reuse profiles
+
+Whole-kernel emulation profiles now cover VectorAdd, PolyBench GEMM, PolyBench
+Jacobi2D, Rodinia HotSpot, and Tango Black-Scholes, with mean line reuse from
+15.8 to ~64. Each has a tiering sweep under `results/tiering-*`.
+
 ## Next research steps
 
 Calibrate GPU DMA startup and directional throughput against measured transfer

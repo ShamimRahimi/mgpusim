@@ -7,6 +7,9 @@ per-chunk reuse count derived from observed memory accesses.
 | --- | --- | --- |
 | `vectoradd-emu.json` | MGPUSim emulation, VectorAdd 256×256, `-trace-mem` | 16 accesses/line |
 | `polybench-gemm-64-emu.json` | MGPUSim emulation, PolyBench GEMM 64×64 gfx942, `-trace-mem` | 64 accesses/line |
+| `jacobi2d-16-emu.json` | PolyBench Jacobi2D 16×16, tsteps 1 | 34.3 accesses/line |
+| `rodinia-hotspot-8-emu.json` | Rodinia HotSpot 8×8, 1 iteration | 25.1 accesses/line |
+| `tango-blackscholes-1024-emu.json` | Tango Black-Scholes, 1024 options | 15.8 accesses/line |
 | `vectoradd-64-events.jsonl` | Ordered access trace, VectorAdd 64×64 | 12,574 events |
 | `polybench-gemm-32-events.jsonl` | Ordered access trace, PolyBench GEMM 32×32 | 6,310 events |
 | `vectoradd.json` | Accel-Sim `nvidia/trace/testdata/vectoradd` `.traceg` fixture | 1 access/line |

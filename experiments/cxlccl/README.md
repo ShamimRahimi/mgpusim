@@ -120,6 +120,22 @@ Outputs go to `experiments/cxlccl/results/workload-matrix/`. The `oracle`
 policy never stages one-shot chunks: first use is last use, so HBM is not
 allocated for them.
 
+## Broad matrix
+
+`broad_matrix.py` expands to 666 verified configurations across three groups:
+message 4–256 KiB, chunks 1–32, reuse 1/4/16; ranks 2/3/6; and HBM budgets
+0–8× message. It includes AllGather, ReduceScatter staged/near-memory, and
+producer-consumer variants.
+
+```sh
+python3 experiments/cxlccl/broad_matrix.py
+```
+
+Outputs go to `experiments/cxlccl/results/broad-matrix/`. See
+[the broad-matrix study](../../docs/cxl-ccl-broad-matrix.md). The Go test suite
+also has a parameterized matrix (`matrix_test.go`) covering workloads, tiers,
+reuse, chunks, HBM budgets, payload verification, and peak invariants.
+
 ## Trace recording and deterministic replay
 
 Record ordered access events once, then replay the same trace under different
