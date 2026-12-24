@@ -68,12 +68,20 @@ type runner struct {
 	hbmInUse, hbmPeak           []uint64
 	reduceData                  []map[uint64][]byte
 	consumed                    int
+	progress                    ProgressFunc
+	iteration, progressEvery    int
 }
 
 // Run executes independent iterations with identical source values, carrying the
 // same functional pool through generation reuse. Trace retention is optional.
 // Large timing-only runs do not allocate or verify payload data.
 func Run(config Config, trace bool) (Result, error) {
+	return RunWithProgress(config, trace, nil)
+}
+
+// RunWithProgress is Run with optional progress notifications. Progress is
+// emitted only when progress is non-nil; it never changes simulation behavior.
+func RunWithProgress(config Config, trace bool, progress ProgressFunc) (Result, error) {
 	layout, plan, err := config.validate()
 	if err != nil {
 		return Result{}, err
@@ -87,8 +95,20 @@ func Run(config Config, trace bool) (Result, error) {
 	}
 	result := Result{Model: "akita-beta10-fluid-cxl-v3", Config: config,
 		Peak: computePeak(config, plan)}
+	if progress != nil {
+		progress(ProgressEvent{Phase: "config", Iteration: -1,
+			PeakTimeNS: result.Peak.PeakTimeNS, Bottleneck: result.Peak.Bottleneck})
+	}
+	progressEvery := max(1000, config.MaxEvents/20)
 	for iteration := range config.Iterations {
 		r := newRunner(config, layout, plan, pool, uint64(iteration), trace)
+		r.progress = progress
+		r.iteration = iteration
+		r.progressEvery = progressEvery
+		if progress != nil {
+			progress(ProgressEvent{Phase: "iteration-start", Iteration: iteration,
+				PeakTimeNS: result.Peak.PeakTimeNS, Bottleneck: result.Peak.Bottleneck})
+		}
 		r.schedule(0, "start", nil, nil, 0)
 		if err = r.engine.Run(); err != nil {
 			return result, err
@@ -105,13 +125,36 @@ func Run(config Config, trace bool) (Result, error) {
 			r.result.PeakEfficiency = result.Peak.PeakTimeNS / r.result.EndToEndNS
 		}
 		result.Iterations = append(result.Iterations, r.result)
+		if progress != nil {
+			progress(iterationProgress(r, result, iteration))
+		}
 		if pool != nil {
 			if err = pool.NextGeneration(uint64(iteration)); err != nil {
 				return result, err
 			}
 		}
 	}
+	if progress != nil {
+		progress(ProgressEvent{Phase: "complete", Iteration: config.Iterations - 1,
+			PeakTimeNS: result.Peak.PeakTimeNS, Bottleneck: result.Peak.Bottleneck})
+	}
 	return result, nil
+}
+
+func iterationProgress(r *runner, result Result, iteration int) ProgressEvent {
+	event := ProgressEvent{Phase: "iteration-done", Iteration: iteration,
+		Events: r.result.Events, TimeNS: r.result.EndToEndNS,
+		Consumed: r.consumed, TotalReads: r.readCount(),
+		EndToEndNS: r.result.EndToEndNS, PeakTimeNS: result.Peak.PeakTimeNS,
+		PeakEfficiency:  r.result.PeakEfficiency,
+		PayloadVerified: r.result.PayloadVerified,
+		Bottleneck:      result.Peak.Bottleneck}
+	for _, rank := range r.result.Ranks {
+		event.PeakHBMBytes = max(event.PeakHBMBytes, rank.PeakHBMBytes)
+		event.DirectChunks += rank.DirectChunks
+		event.StagedChunks += rank.StagedChunks
+	}
+	return event
 }
 
 func newRunner(c Config, layout bench.Layout, plan bench.ChunkPlan, pool *bench.ChunkPool,
@@ -224,6 +267,13 @@ func (r *runner) Handle(evt timing.Event) error {
 	r.completeFlows()
 	r.pump()
 	r.predict()
+	if r.progress != nil && r.progressEvery > 0 && r.result.Events%r.progressEvery == 0 {
+		r.progress(ProgressEvent{
+			Phase: "tick", Iteration: r.iteration, Events: r.result.Events,
+			TimeNS: r.now, Consumed: r.consumed, TotalReads: r.readCount(),
+			ActiveFlows: len(r.flows),
+		})
+	}
 	return nil
 }
 
