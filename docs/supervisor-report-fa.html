@@ -102,10 +102,6 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <li>فلگ <code>-peak</code> فقط <bdi>peak</bdi> یک <bdi>configuration</bdi> را بدون اجرای <bdi>simulation</bdi> چاپ می‌کند.</li>
 <li>اسکریپت <code>experiments/cxlccl/peak.py</code> ماتریس ۳۷ حالته از <bdi>workload/rank/chunk/bandwidth/reuse/compute</bdi> را می‌سازد.</li>
 </ul>
-<div class="note">
-<strong>چطور نمودار را بخوانم؟</strong> عدد <strong><bdi>1</bdi></strong> یعنی سریع‌ترین حالت ممکن (<bdi>ideal peak</bdi>) و <strong><bdi>0</bdi></strong> یعنی دورترین حالت از <bdi>peak.</bdi> میله از چپ به راست رشد می‌کند؛ هرچه بلندتر، بهتر. این دو نمودار دو آزمایش متفاوت‌اند: یکی <bdi>trace replay</bdi> روی <bdi>access</bdi>های ثبت‌شده و دیگری <bdi>CXL collective model</bdi> است.
-</div>
-
 <div class="chart-title"><bdi>Trace replay on recorded GPU traces</bdi></div>
 <div class="scale"><span><bdi>0</bdi> = <bdi>far from peak</bdi></span><span><bdi>1</bdi> = <bdi>ideal peak</bdi></span></div>
 <div class="bars">
