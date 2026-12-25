@@ -32,9 +32,16 @@ bdi{unicode-bidi:isolate;direction:ltr}
 table{width:100%;border-collapse:collapse;margin:.65rem 0 1rem;font-size:.85rem;display:block;overflow-x:auto}
 th,td{border:1px solid var(--border);padding:.42rem .5rem;text-align:right;vertical-align:top;unicode-bidi:plaintext}
 th{background:var(--soft)}
-.figure{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;margin:12px 0;overflow-x:auto}
+.figure{background:#fff;color:#15202b;border:1px solid var(--border);border-radius:12px;padding:10px;margin:12px 0;overflow-x:auto}
 .figure svg{display:block;width:100%;min-width:620px;height:auto;direction:ltr}
-.figcap{font-size:.83rem;color:var(--muted);text-align:center;margin-top:5px}
+.figcap{font-size:.83rem;color:#5e6b78;text-align:center;margin-top:5px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;direction:ltr;font-size:.84rem;margin:6px 0 8px;justify-content:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.swatch{display:inline-block;width:28px;height:0;border-top:3px solid;vertical-align:middle}
+.swatch.dashed{border-top-style:dashed}
+.figure table{font-size:.82rem;margin:.4rem 0 .2rem}
+.figure th{background:#e8eef6;color:#15202b}
+.figure td{color:#15202b}
 .bars{display:grid;gap:8px;margin:10px 0;direction:ltr}
 .bar-row{display:grid;grid-template-columns:minmax(190px,1.5fr) 2.6fr auto;gap:8px;align-items:center;font-size:.84rem}
 .bar-label{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:.8rem}
@@ -206,16 +213,21 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <polyline fill="none" stroke="#0b57d0" stroke-width="3" points="100,90 280,96.3 460,119.6 640,177.5"/>
 <polyline fill="none" stroke="#b45309" stroke-width="3" stroke-dasharray="7 5" points="100,59.2 280,61.3 460,70 640,103.8"/>
 <polyline fill="none" stroke="#c2410c" stroke-width="3" stroke-dasharray="7 5" points="100,221.3 280,233.3 460,271.7 640,236.7"/>
-<g font-size="13">
-<rect x="420" y="18" width="12" height="4" fill="#0f7b5a"/><text x="440" y="24" fill="#15202b" font-family="sans-serif" font-size="12">AllGather warm (reuse 16)</text>
-<rect x="420" y="318" width="12" height="4" fill="#0b57d0"/><text x="440" y="324" fill="#15202b" font-family="sans-serif" font-size="12">AllGather cold (reuse 1)</text>
-</g>
-<g font-size="13">
-<rect x="70" y="18" width="12" height="4" fill="#b45309"/><text x="90" y="24" fill="#15202b" font-family="sans-serif" font-size="12">ReduceScatter warm</text>
-<rect x="70" y="318" width="12" height="4" fill="#c2410c"/><text x="90" y="324" fill="#15202b" font-family="sans-serif" font-size="12">ReduceScatter cold</text>
-</g>
 </svg>
-<div class="figcap"><bdi>peak efficiency</bdi> بر حسب <bdi>message size</bdi> (<bdi>chunks=8</bdi>، <bdi>HBM roomy</bdi>) از <bdi>broad matrix</bdi>؛ <bdi>cold data</bdi> با <bdi>large message</bdi> فاصله بیشتری از <bdi>peak</bdi> دارد.</div>
+<div class="legend">
+<span><span class="swatch" style="border-color:#0f7b5a"></span><bdi>AllGather warm (reuse=16)</bdi></span>
+<span><span class="swatch" style="border-color:#0b57d0"></span><bdi>AllGather cold (reuse=1)</bdi></span>
+<span><span class="swatch dashed" style="border-color:#b45309"></span><bdi>ReduceScatter warm (reuse=16)</bdi></span>
+<span><span class="swatch dashed" style="border-color:#c2410c"></span><bdi>ReduceScatter cold (reuse=1)</bdi></span>
+</div>
+<table>
+<tr><th>message size</th><th>AllGather cold</th><th>AllGather warm</th><th>ReduceScatter cold</th><th>ReduceScatter warm</th></tr>
+<tr><td>4 KiB</td><td>88.0%</td><td>99.2%</td><td>56.5%</td><td>95.4%</td></tr>
+<tr><td>16 KiB</td><td>86.5%</td><td>99.0%</td><td>53.6%</td><td>94.9%</td></tr>
+<tr><td>64 KiB</td><td>80.9%</td><td>98.5%</td><td>44.4%</td><td>92.8%</td></tr>
+<tr><td>256 KiB</td><td>67.0%</td><td>96.5%</td><td>52.8%</td><td>84.7%</td></tr>
+</table>
+<div class="figcap"><bdi>peak efficiency</bdi> بر حسب <bdi>message size</bdi> (<bdi>chunks=8</bdi>، <bdi>HBM roomy</bdi>) از <bdi>broad matrix</bdi>؛ خط بالاتر یعنی نزدیک‌تر به <bdi>peak</bdi>.</div>
 </div>
 <div class="bars">
 <div class="bar-row"><span class="bar-label"><bdi>Tight HBM</bdi>: <bdi>model reuse=8</bdi></span><div class="bar-track"><div class="bar-fill" style="width:21.2%"></div></div><span class="bar-val">+<bdi>21.2%</bdi></span></div>
