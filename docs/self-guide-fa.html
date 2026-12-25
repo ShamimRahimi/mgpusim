@@ -28,9 +28,10 @@ p{margin:.55rem 0}
 .small{font-size:.86rem;color:var(--muted)}
 ul,ol{padding-right:1.25rem;padding-left:0}
 li{margin:.28rem 0}
-code{background:var(--code);padding:.08em .32em;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:.86em;direction:ltr;unicode-bidi:isolate;display:inline-block}
+code{background:var(--code);padding:.08em .3em;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:.86em;direction:ltr;unicode-bidi:isolate;display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+bdi{unicode-bidi:isolate;direction:ltr}
 table{width:100%;border-collapse:collapse;margin:.7rem 0 1rem;font-size:.87rem;display:block;overflow-x:auto}
-th,td{border:1px solid var(--border);padding:.45rem .5rem;text-align:right;vertical-align:top}
+th,td{border:1px solid var(--border);padding:.45rem .5rem;text-align:right;vertical-align:top;unicode-bidi:plaintext}
 th{background:var(--soft)}
 .figure{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;margin:14px 0;overflow-x:auto}
 .figure svg{display:block;width:100%;min-width:620px;height:auto}
@@ -54,18 +55,18 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 </head>
 <body>
 <main>
-<div class="badges"><span>CXL-CCL</span><span>راهنمای خودم</span><span>۲۴ دسامبر ۲۰۲۶</span></div>
+<div class="badges"><span><bdi>CXL-CCL</bdi></span><span>راهنمای خودم</span><span>۲۴ دسامبر ۲۰۲۶</span></div>
 <h1>از دیروز تا امروز چه چیزهایی اضافه شد؟</h1>
 <p class="meta">نسخهٔ ساده و تصویری برای اینکه سریع بفهمم مدل الان چه کارهایی می‌کند و نتایج چه معنایی دارند.</p>
 
 <div class="tldr">
 <strong>در ۳۰ ثانیه:</strong>
 <ul>
-<li>حالا می‌فهمیم هر سیاست چقدر به <strong>peak performance</strong> نزدیک است.</li>
-<li>دادهٔ <strong>یک‌بارمصرف (سرد)</strong> را می‌شناسیم و بی‌خودی وارد HBM نمی‌کنیم.</li>
-<li><strong>ReduceScatter</strong> دو حالت دارد: staged و near-memory.</li>
-<li>می‌توانیم accessهای یک benchmark را <strong>ثبت</strong> کنیم و بعد همان trace را با سیاست‌های مختلف <strong>replay</strong> کنیم.</li>
-<li>بنچمارک‌ها از یک سناریوی ساده به <strong>۶۶۶ حالت</strong> و <strong>۵ benchmark واقعی</strong> گسترش یافتند.</li>
+<li>حالا می‌فهمیم هر سیاست چقدر به <strong><bdi>peak performance</bdi></strong> نزدیک است.</li>
+<li>دادهٔ <strong>یک‌بارمصرف (سرد)</strong> را می‌شناسیم و بی‌خودی وارد <bdi>HBM</bdi> نمی‌کنیم.</li>
+<li><strong><bdi>ReduceScatter</bdi></strong> دو حالت دارد: <bdi>staged</bdi> و <bdi>near-memory.</bdi></li>
+<li>می‌توانیم <bdi>access</bdi>های یک <bdi>benchmark</bdi> را <strong>ثبت</strong> کنیم و بعد همان <bdi>trace</bdi> را با سیاست‌های مختلف <strong><bdi>replay</bdi></strong> کنیم.</li>
+<li>بنچمارک‌ها از یک سناریوی ساده به <strong>۶۶۶ حالت</strong> و <strong>۵ <bdi>benchmark</bdi> واقعی</strong> گسترش یافتند.</li>
 </ul>
 </div>
 
@@ -73,14 +74,14 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <p>قبلاً مدل می‌گفت «این سیاست بهتر است» یا «آن سیاست بدتر»، ولی سه چیز را نمی‌دانستیم:</p>
 <div class="grid">
 <div class="card warn"><h3>سقف کجاست؟</h3><p class="small">نمی‌دانستیم بهترین عملکرد ممکن با پهنای باند فعلی چقدر است.</p></div>
-<div class="card warn"><h3>دادهٔ cold چقدر هدر می‌دهد؟</h3><p class="small">داده‌ای که فقط یک بار استفاده می‌شود هم به HBM کپی می‌شد.</p></div>
-<div class="card warn"><h3>چطور دو سیاست را منصفانه مقایسه کنیم؟</h3><p class="small">هر بار benchmark جدید، accessها عوض می‌شدند.</p></div>
+<div class="card warn"><h3>دادهٔ <bdi>cold</bdi> چقدر هدر می‌دهد؟</h3><p class="small">داده‌ای که فقط یک بار استفاده می‌شود هم به <bdi>HBM</bdi> کپی می‌شد.</p></div>
+<div class="card warn"><h3>چطور دو سیاست را منصفانه مقایسه کنیم؟</h3><p class="small">هر بار <bdi>benchmark</bdi> جدید، <bdi>access</bdi>ها عوض می‌شدند.</p></div>
 </div>
 <p>راه‌حل:</p>
 <ol>
 <li>یک <strong>خط پایهٔ پیک</strong> ساختیم.</li>
-<li>سیاست <strong>oracle</strong> اضافه شد تا دادهٔ cold وارد HBM نشود.</li>
-<li>ابزار <strong>ثبت trace و replay</strong> ساختیم.</li>
+<li>سیاست <strong><bdi>oracle</bdi></strong> اضافه شد تا دادهٔ <bdi>cold</bdi> وارد <bdi>HBM</bdi> نشود.</li>
+<li>ابزار <strong>ثبت <bdi>trace</bdi> و <bdi>replay</bdi></strong> ساختیم.</li>
 <li>ماتریس تست و بنچمارک را خیلی وسیع‌تر کردیم.</li>
 </ol>
 
@@ -111,10 +112,10 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <rect x="20" y="200" width="140" height="46" rx="10" fill="#fff" stroke="#b45309" stroke-dasharray="6 4"/>
 <text x="90" y="229" text-anchor="middle" font-size="13" fill="#5e6b78">HBM استفاده نمی‌شود</text>
 </svg>
-<div class="figcap">قبل: هر داده‌ای که می‌رسید وارد HBM می‌شد. حالا: دادهٔ cold مستقیم مصرف می‌شود.</div>
+<div class="figcap">قبل: هر داده‌ای که می‌رسید وارد <bdi>HBM</bdi> می‌شد. حالا: دادهٔ <bdi>cold</bdi> مستقیم مصرف می‌شود.</div>
 </div>
 
-<h2>۳. peak performance یعنی چه؟</h2>
+<h2>۳. <bdi>peak performance</bdi> یعنی چه؟</h2>
 <p><strong>پیک</strong> یعنی «اگر همه‌چیز ایده‌آل باشد، سریع‌ترین زمان ممکن چقدر است؟» این عدد را از پهنای باند و کار محاسباتی حساب می‌کنیم. بعد می‌گوییم:</p>
 <p style="text-align:center"><code>peak_efficiency = peak_time / actual_time</code></p>
 <p>هرچه به ۱ نزدیک‌تر، یعنی به سقف سخت‌افزار نزدیک‌تر. یک نمودار ساده از نتایج:</p>
@@ -123,25 +124,25 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <strong>چطور نمودار را بخوانم؟</strong> عدد <strong>۱</strong> یعنی حالت ایده‌آل و سریع‌ترین ممکن؛ مثلاً <code>0.745</code> یعنی ۷۴.۵٪ پیک. هرچه میله بلندتر (به سمت راست) باشد، بهتر است. دو نمودار زیر دو آزمایش متفاوت‌اند و نباید با هم مقایسه شوند.
 </div>
 
-<div class="chart-title">Trace replay روی benchmark واقعی</div>
-<div class="scale"><span>0 = دور از peak</span><span>1 = ideal peak</span></div>
+<div class="chart-title"><bdi>Trace replay</bdi> روی <bdi>benchmark</bdi> واقعی</div>
+<div class="scale"><span><bdi>0</bdi> = دور از <bdi>peak</bdi></span><span><bdi>1</bdi> = <bdi>ideal peak</bdi></span></div>
 <div class="bars">
-<div class="bar-row"><span class="bar-label">VectorAdd: no cache</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd: LRU</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd: prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
-<div class="bar-row"><span class="bar-label">GEMM: LRU</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
-<div class="bar-row"><span class="bar-label">GEMM: prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd</bdi>: <bdi>no cache</bdi></span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val"><bdi>0.152</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd</bdi>: <bdi>LRU</bdi></span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val"><bdi>0.745</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd</bdi>: <bdi>prefetch-next</bdi></span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val"><bdi>0.832</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>GEMM</bdi>: <bdi>LRU</bdi></span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val"><bdi>0.847</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>GEMM</bdi>: <bdi>prefetch-next</bdi></span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val"><bdi>0.903</bdi></span></div>
 </div>
-<p class="small">مثال: در VectorAdd، بدون cache efficiency حدود ۱۵٪ است؛ با LRU به ۷۴.۵٪ و با prefetch-next به ۸۳.۲٪ می‌رسد.</p>
+<p class="small">مثال: در <bdi>VectorAdd</bdi>، بدون <bdi>cache efficiency</bdi> حدود ۱۵٪ است؛ با <bdi>LRU</bdi> به ۷۴.۵٪ و با <bdi>prefetch-next</bdi> به ۸۳.۲٪ می‌رسد.</p>
 
-<div class="chart-title">CXL model (AllGather / profileهای واقعی)</div>
-<div class="scale"><span>0 = دور از peak</span><span>1 = ideal peak</span></div>
+<div class="chart-title"><bdi>CXL model</bdi> (<bdi>AllGather</bdi> / <bdi>profile</bdi>های واقعی)</div>
+<div class="scale"><span><bdi>0</bdi> = دور از <bdi>peak</bdi></span><span><bdi>1</bdi> = <bdi>ideal peak</bdi></span></div>
 <div class="bars">
-<div class="bar-row"><span class="bar-label">AllGather default: stage</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val">0.986</span></div>
-<div class="bar-row"><span class="bar-label">GEMM profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val">0.995</span></div>
+<div class="bar-row"><span class="bar-label"><bdi>AllGather default</bdi>: <bdi>stage</bdi></span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val"><bdi>0.809</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd profile</bdi>: <bdi>stage</bdi></span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val"><bdi>0.986</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>GEMM profile</bdi>: <bdi>stage</bdi></span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val"><bdi>0.995</bdi></span></div>
 </div>
-<div class="note">peak شامل startup، access latency، Doorbell و overhead پروتکل نیست؛ پس همیشه یک خوش‌بینانه‌ترین حد است.</div>
+<div class="note"><bdi>peak</bdi> شامل <bdi>startup</bdi>، <bdi>access latency</bdi>، <bdi>Doorbell</bdi> و <bdi>overhead</bdi> پروتکل نیست؛ پس همیشه یک خوش‌بینانه‌ترین حد است.</div>
 
 <h2>۴. شش چیزی که اضافه شد</h2>
 <div class="grid">
@@ -150,53 +151,53 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <p>هر نتیجه حالا <code>peak_time_ns</code>، <code>bottleneck</code> و <code>peak_efficiency</code> دارد. با <code>-peak</code> هم می‌شود فقط پیک را گرفت.</p>
 </div>
 <div class="card ok">
-<h3>۲) سیاست oracle</h3>
-<p>می‌داند داده یک‌بارمصرف است؛ پس آن را وارد HBM نمی‌کند. دادهٔ پرتکرار را stage می‌کند.</p>
+<h3>۲) سیاست <bdi>oracle</bdi></h3>
+<p>می‌داند داده یک‌بارمصرف است؛ پس آن را وارد <bdi>HBM</bdi> نمی‌کند. دادهٔ پرتکرار را <bdi>stage</bdi> می‌کند.</p>
 </div>
 <div class="card ok">
-<h3>۳) ReduceScatter دوحالته</h3>
-<p>حالت <code>staged</code> و حالت <code>near_memory</code>. در near-memory داده بدون HBM reduce می‌شود.</p>
+<h3>۳) <bdi>ReduceScatter</bdi> دوحالته</h3>
+<p>حالت <code>staged</code> و حالت <code>near_memory</code>. در <bdi>near-memory</bdi> داده بدون <bdi>HBM reduce</bdi> می‌شود.</p>
 </div>
 <div class="card ok">
-<h3>۴) ثبت trace و replay</h3>
-<p>با <code>-trace-mem-events</code> ترتیب accessها ثبت می‌شود؛ بعد <code>trace_replay.py</code> همان trace را با سیاست‌های مختلف replay می‌کند.</p>
+<h3>۴) ثبت <bdi>trace</bdi> و <bdi>replay</bdi></h3>
+<p>با <code>-trace-mem-events</code> ترتیب <bdi>access</bdi>ها ثبت می‌شود؛ بعد <code>trace_replay.py</code> همان <bdi>trace</bdi> را با سیاست‌های مختلف <bdi>replay</bdi> می‌کند.</p>
 </div>
 <div class="card ok">
 <h3>۵) نمایش پیشرفت اجرا</h3>
-<p>فلگ <code>-progress</code> علامت‌های ✓ و وضعیت لحظه‌ای را روی stderr چاپ می‌کند؛ JSON اصلی سالم می‌ماند.</p>
+<p>فلگ <code>-progress</code> علامت‌های ✓ و وضعیت لحظه‌ای را روی <bdi>stderr</bdi> چاپ می‌کند؛ <bdi>JSON</bdi> اصلی سالم می‌ماند.</p>
 </div>
 <div class="card ok">
 <h3>۶) بنچمارک و تست وسیع</h3>
-<p>۶۶۶ حالت ماتریس گسترده، ۲۵۲ حالت تست Go، و ۵ پروفایل واقعی از benchmarkها.</p>
+<p>۶۶۶ حالت ماتریس گسترده، ۲۵۲ حالت تست <bdi>Go</bdi>، و ۵ پروفایل واقعی از <bdi>benchmark</bdi>ها.</p>
 </div>
 </div>
 
 <h2>۵. ثبت یک‌بار، مقایسهٔ چندبار</h2>
 <div class="flow">
-<div class="step">اجرای benchmark</div><span class="arrow">←</span>
-<div class="step">فایل trace (JSONL)</div><span class="arrow">←</span>
-<div class="step">replay با سیاست‌ها</div><span class="arrow">←</span>
-<div class="step">زمان و efficiency</div>
+<div class="step">اجرای <bdi>benchmark</bdi></div><span class="arrow">←</span>
+<div class="step">فایل <bdi>trace</bdi> (<bdi>JSONL</bdi>)</div><span class="arrow">←</span>
+<div class="step"><bdi>replay</bdi> با سیاست‌ها</div><span class="arrow">←</span>
+<div class="step">زمان و <bdi>efficiency</bdi></div>
 </div>
-<p>یعنی یک بار benchmark را اجرا می‌کنیم، accessها را ثبت می‌کنیم، و بعد هر سیاست جدید را روی همان داده‌ی قبلی امتحان می‌کنیم. این‌طوری مقایسه منصفانه است.</p>
+<p>یعنی یک بار <bdi>benchmark</bdi> را اجرا می‌کنیم، <bdi>access</bdi>ها را ثبت می‌کنیم، و بعد هر سیاست جدید را روی همان داده‌ی قبلی امتحان می‌کنیم. این‌طوری مقایسه منصفانه است.</p>
 
 <h2>۶. نتایج مهم به زبان ساده</h2>
 <table>
 <tr><th>موضوع</th><th>نتیجه</th></tr>
-<tr><td>دادهٔ یک‌بارمصرف (AllGather 64KiB)</td><td>stage و oracle هر دو ۱۹٬۷۶۸.۵ نانوثانیه؛ ولی HBM از ۲۴٬۵۷۶ بایت به <strong>صفر</strong> می‌رسد.</td></tr>
-<tr><td>دادهٔ پرتکرار</td><td>direct در VectorAdd حدود ۱.۹۴ برابر و در GEMM حدود ۱.۹۹ برابر کندتر از stage است.</td></tr>
-<tr><td>HBM تنگ</td><td>promote حدود ۲۱٪ در مدل، ۳۴.۲٪ در VectorAdd و ۳۸٪ در GEMM بهتر است.</td></tr>
-<tr><td>ReduceScatter</td><td>با ۶ rank و ۸ chunk فقط ۴۰ contribution دارد در برابر ۲۴۰ برای AllGather؛ با near-memory مصرف HBM صفر می‌شود.</td></tr>
-<tr><td>replay</td><td>prefetch-next در VectorAdd efficiency را از ۰.۷۴۵ به ۰.۸۳۲ می‌رساند؛ در GEMM تا ۰.۹۰۳.</td></tr>
-<tr><td>ماتریس گسترده</td><td>همهٔ ۶۶۶ حالت payload verification را پاس کردند؛ peak efficiency از ۰.۰۶ تا ۰.۹۹۸.</td></tr>
+<tr><td>دادهٔ یک‌بارمصرف (<bdi>AllGather 64KiB</bdi>)</td><td><bdi>stage</bdi> و <bdi>oracle</bdi> هر دو ۱۹٬۷۶۸.۵ نانوثانیه؛ ولی <bdi>HBM</bdi> از ۲۴٬۵۷۶ بایت به <strong>صفر</strong> می‌رسد.</td></tr>
+<tr><td>دادهٔ پرتکرار</td><td><bdi>direct</bdi> در <bdi>VectorAdd</bdi> حدود ۱.۹۴ برابر و در <bdi>GEMM</bdi> حدود ۱.۹۹ برابر کندتر از <bdi>stage</bdi> است.</td></tr>
+<tr><td><bdi>HBM</bdi> تنگ</td><td><bdi>promote</bdi> حدود ۲۱٪ در مدل، ۳۴.۲٪ در <bdi>VectorAdd</bdi> و ۳۸٪ در <bdi>GEMM</bdi> بهتر است.</td></tr>
+<tr><td><bdi>ReduceScatter</bdi></td><td>با ۶ <bdi>rank</bdi> و ۸ <bdi>chunk</bdi> فقط ۴۰ <bdi>contribution</bdi> دارد در برابر ۲۴۰ برای <bdi>AllGather</bdi>؛ با <bdi>near-memory</bdi> مصرف <bdi>HBM</bdi> صفر می‌شود.</td></tr>
+<tr><td><bdi>replay</bdi></td><td><bdi>prefetch-next</bdi> در <bdi>VectorAdd efficiency</bdi> را از ۰.۷۴۵ به ۰.۸۳۲ می‌رساند؛ در <bdi>GEMM</bdi> تا ۰.۹۰۳.</td></tr>
+<tr><td>ماتریس گسترده</td><td>همهٔ ۶۶۶ حالت <bdi>payload verification</bdi> را پاس کردند؛ <bdi>peak efficiency</bdi> از ۰.۰۶ تا ۰.۹۹۸.</td></tr>
 </table>
 
 <h2>۷. یک هشدار مهم</h2>
 <div class="card warn">
-<p>این نتایج <strong>مدل معماری</strong> هستند، نه اندازه‌گیری روی سخت‌افزار CXL. دو فرض مهم داریم:</p>
+<p>این نتایج <strong>مدل معماری</strong> هستند، نه اندازه‌گیری روی سخت‌افزار <bdi>CXL.</bdi> دو فرض مهم داریم:</p>
 <ul>
-<li>مسیر <code>direct</code> فرض می‌کند GPU می‌تواند مستقیم از CXL بخواند.</li>
-<li>واحد near-memory reduction فعلاً هزینهٔ زمان/پهنای باند جدا ندارد.</li>
+<li>مسیر <code>direct</code> فرض می‌کند <bdi>GPU</bdi> می‌تواند مستقیم از <bdi>CXL</bdi> بخواند.</li>
+<li>واحد <bdi>near-memory reduction</bdi> فعلاً هزینهٔ زمان/پهنای باند جدا ندارد.</li>
 </ul>
 </div>
 
@@ -204,9 +205,9 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <summary>فایل‌های مهم برای مرور</summary>
 <ul>
 <li><code>amd/timing/cxlccl/research/peak.go</code> — محاسبهٔ پیک</li>
-<li><code>amd/timing/cxlccl/research/model.go</code> — سیاست‌ها و ReduceScatter</li>
-<li><code>amd/samples/runner/memtrace/profiler.go</code> — ثبت trace</li>
-<li><code>experiments/cxlccl/trace_replay.py</code> — replay سیاست‌ها</li>
+<li><code>amd/timing/cxlccl/research/model.go</code> — سیاست‌ها و <bdi>ReduceScatter</bdi></li>
+<li><code>amd/samples/runner/memtrace/profiler.go</code> — ثبت <bdi>trace</bdi></li>
+<li><code>experiments/cxlccl/trace_replay.py</code> — <bdi>replay</bdi> سیاست‌ها</li>
 <li><code>experiments/cxlccl/broad_matrix.py</code> — ماتریس ۶۶۶ حالته</li>
 <li><code>experiments/cxlccl/results/broad-matrix/summary.csv</code> — نتایج گسترده</li>
 <li><code>docs/cxl-ccl-peak.md</code>، <code>docs/cxl-ccl-trace-replay.md</code>، <code>docs/cxl-ccl-broad-matrix.md</code></li>

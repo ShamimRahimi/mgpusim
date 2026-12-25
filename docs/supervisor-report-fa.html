@@ -26,10 +26,11 @@ p{margin:.5rem 0}
 .small{font-size:.85rem;color:var(--muted)}
 ul,ol{padding-right:1.25rem;padding-left:0}
 li{margin:.25rem 0}
-code{background:var(--code);padding:.08em .32em;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:.85em;direction:ltr;unicode-bidi:isolate;display:inline-block}
-.tech{direction:ltr;display:inline-block;unicode-bidi:isolate}
+code{background:var(--code);padding:.08em .3em;border-radius:4px;font-family:ui-monospace,Menlo,monospace;font-size:.85em;direction:ltr;unicode-bidi:isolate;display:inline;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+bdi{unicode-bidi:isolate;direction:ltr}
+.tech{direction:ltr;display:inline;unicode-bidi:isolate}
 table{width:100%;border-collapse:collapse;margin:.65rem 0 1rem;font-size:.85rem;display:block;overflow-x:auto}
-th,td{border:1px solid var(--border);padding:.42rem .5rem;text-align:right;vertical-align:top}
+th,td{border:1px solid var(--border);padding:.42rem .5rem;text-align:right;vertical-align:top;unicode-bidi:plaintext}
 th{background:var(--soft)}
 .figure{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;margin:12px 0;overflow-x:auto}
 .figure svg{display:block;width:100%;min-width:620px;height:auto;direction:ltr}
@@ -53,36 +54,36 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 </head>
 <body>
 <main>
-<div class="badges"><span>CXL-CCL</span><span>گزارش پیشرفت</span><span>۲۴ دسامبر ۲۰۲۶</span><span>branch cxl-ccl</span><span>commit 40033ed5</span></div>
+<div class="badges"><span><bdi>CXL-CCL</bdi></span><span>گزارش پیشرفت</span><span>۲۴ دسامبر ۲۰۲۶</span><span><bdi>branch cxl-ccl</bdi></span><span><bdi>commit 40033ed5</bdi></span></div>
 <h1>گزارش پیشرفت به سوپروایزر</h1>
-<p class="meta">چه چیزی اضافه شد، چرا اضافه شد، چطور کار می‌کند، و نتیجهٔ هر بخش چیست. همهٔ اعداد خروجی <strong>مدل معماری</strong> هستند، نه measurement روی CXL hardware.</p>
+<p class="meta">چه چیزی اضافه شد، چرا اضافه شد، چطور کار می‌کند، و نتیجهٔ هر بخش چیست. همهٔ اعداد خروجی <strong>مدل معماری</strong> هستند، نه <bdi>measurement</bdi> روی <bdi>CXL hardware.</bdi></p>
 
 <div class="tldr">
 <strong>خلاصهٔ اجرایی:</strong> در این مرحله پنج شکاف اصلی بسته شد:
 <ul>
-<li><strong>Peak performance baseline</strong> برای اینکه بفهمیم هر policy چقدر به سقف نزدیک است.</li>
-<li><strong>Oracle cold-data policy</strong> برای اینکه one-shot data بی‌خودی HBM مصرف نکند.</li>
-<li><strong>Near-memory reduction</strong> برای ReduceScatter بدون HBM.</li>
-<li><strong>Trace capture + deterministic replay</strong> برای مقایسهٔ منصفانهٔ policyها روی accessهای یکسان.</li>
-<li><strong>Broad benchmark/test matrix</strong>: ۶۶۶ حالت benchmark و ۲۵۲ حالت تست Go.</li>
+<li><strong><bdi>Peak performance baseline</bdi></strong> برای اینکه بفهمیم هر <bdi>policy</bdi> چقدر به سقف نزدیک است.</li>
+<li><strong><bdi>Oracle cold-data policy</bdi></strong> برای اینکه <bdi>one-shot data</bdi> بی‌خودی <bdi>HBM</bdi> مصرف نکند.</li>
+<li><strong><bdi>Near-memory reduction</bdi></strong> برای <bdi>ReduceScatter</bdi> بدون <bdi>HBM.</bdi></li>
+<li><strong><bdi>Trace capture</bdi> + <bdi>deterministic replay</bdi></strong> برای مقایسهٔ منصفانهٔ <bdi>policy</bdi>ها روی <bdi>access</bdi>های یکسان.</li>
+<li><strong><bdi>Broad benchmark/test matrix</bdi></strong>: ۶۶۶ حالت <bdi>benchmark</bdi> و ۲۵۲ حالت تست <bdi>Go.</bdi></li>
 </ul>
 </div>
 
 <h2>۱. مسئله از کجا شروع شد؟</h2>
-<p>مدل قبلی می‌توانست چند policy را اجرا کند، ولی برای گزارش علمی سه ضعف داشت:</p>
+<p>مدل قبلی می‌توانست چند <bdi>policy</bdi> را اجرا کند، ولی برای گزارش علمی سه ضعف داشت:</p>
 <table>
 <tr><th>مشکل</th><th>راه‌حل این مرحله</th><th>نتیجهٔ قابل اندازه‌گیری</th></tr>
-<tr><td>هیچ سقفی برای performance نداشتیم؛ نمی‌دانستیم یک policy چقدر به hardware limit نزدیک است.</td><td>محاسبهٔ <span class="tech">peak roofline</span> و <code>peak_efficiency</code> برای هر configuration.</td><td>AllGather پیش‌فرض ۸۰.۹٪ peak؛ VectorAdd ۹۸.۶٪؛ GEMM ۹۹.۵٪.</td></tr>
-<tr><td>داده‌های <strong>cold</strong> (یک‌بارمصرف) هم وارد HBM می‌شدند.</td><td>Policy جدید <code>oracle</code>: cold data مستقیم، warm/high-reuse data با <code>stage</code>.</td><td>در 64KiB AllGather زمان ثابت 19,768.534ns، ولی HBM از 24,576B به <strong>0B</strong>.</td></tr>
-<tr><td>ReduceScatter فقط با reduction مرحله‌ای در HBM ممکن بود.</td><td>حالت <code>reduction=near_memory</code> که direct/oracle/reuse/promote را مجاز می‌کند.</td><td>در 3 ranks / 8 chunks زمان 13,502.711ns و HBM <strong>0B</strong>.</td></tr>
-<tr><td>مقایسهٔ policyها روی accessهای واقعی و تکراری ممکن نبود.</td><td>ثبت ordered access trace و replay قطعی با زمان‌های قابل‌تنظیم.</td><td>VectorAdd efficiency از 0.152 (no cache) به 0.745 (LRU) و 0.832 (prefetch-next).</td></tr>
-<tr><td>پوشش benchmark و تست محدود بود.</td><td>Broad matrix، تست ماتریسی Go، و ۵ real profile از emulation.</td><td>۶۶۶/۶۶۶ حالت payload-verified؛ peak efficiency از 0.06 تا 0.998.</td></tr>
+<tr><td>هیچ سقفی برای <bdi>performance</bdi> نداشتیم؛ نمی‌دانستیم یک <bdi>policy</bdi> چقدر به <bdi>hardware limit</bdi> نزدیک است.</td><td>محاسبهٔ <span class="tech"><bdi>peak roofline</bdi></span> و <code>peak_efficiency</code> برای هر <bdi>configuration.</bdi></td><td><bdi>AllGather</bdi> پیش‌فرض ۸۰.۹٪ <bdi>peak</bdi>؛ <bdi>VectorAdd</bdi> ۹۸.۶٪؛ <bdi>GEMM</bdi> ۹۹.۵٪.</td></tr>
+<tr><td>داده‌های <strong><bdi>cold</bdi></strong> (یک‌بارمصرف) هم وارد <bdi>HBM</bdi> می‌شدند.</td><td><bdi>Policy</bdi> جدید <code>oracle</code>: <bdi>cold data</bdi> مستقیم، <bdi>warm/high-reuse data</bdi> با <code>stage</code>.</td><td>در <bdi>64KiB AllGather</bdi> زمان ثابت <bdi>19,768.534</bdi><bdi>ns</bdi>، ولی <bdi>HBM</bdi> از <bdi>24,576</bdi><bdi>B</bdi> به <strong><bdi>0B</bdi></strong>.</td></tr>
+<tr><td><bdi>ReduceScatter</bdi> فقط با <bdi>reduction</bdi> مرحله‌ای در <bdi>HBM</bdi> ممکن بود.</td><td>حالت <code>reduction=near_memory</code> که <bdi>direct/oracle/reuse/promote</bdi> را مجاز می‌کند.</td><td>در <bdi>3 ranks</bdi> / <bdi>8 chunks</bdi> زمان <bdi>13,502.711</bdi><bdi>ns</bdi> و <bdi>HBM</bdi> <strong><bdi>0B</bdi></strong>.</td></tr>
+<tr><td>مقایسهٔ <bdi>policy</bdi>ها روی <bdi>access</bdi>های واقعی و تکراری ممکن نبود.</td><td>ثبت <bdi>ordered access trace</bdi> و <bdi>replay</bdi> قطعی با زمان‌های قابل‌تنظیم.</td><td><bdi>VectorAdd efficiency</bdi> از <bdi>0.152</bdi> (<bdi>no cache</bdi>) به <bdi>0.745</bdi> (<bdi>LRU</bdi>) و <bdi>0.832</bdi> (<bdi>prefetch-next</bdi>).</td></tr>
+<tr><td>پوشش <bdi>benchmark</bdi> و تست محدود بود.</td><td><bdi>Broad matrix</bdi>، تست ماتریسی <bdi>Go</bdi>، و ۵ <bdi>real profile</bdi> از <bdi>emulation.</bdi></td><td>۶۶۶/۶۶۶ حالت <bdi>payload-verified</bdi>؛ <bdi>peak efficiency</bdi> از <bdi>0.06</bdi> تا <bdi>0.998.</bdi></td></tr>
 </table>
 
 <h2>۲. چه چیزهایی اضافه شد؟</h2>
 
-<h3>۲.۱ Peak performance baseline</h3>
-<p>یک <strong>roofline</strong> نظری برای هر configuration محاسبه می‌شود: کمترین زمان ممکن با bandwidthهای تنظیم‌شده، با فرض perfect load balance، perfect overlap بین read/write/compute، و HBM نامحدود. هزینه‌های startup، access latency، Doorbell و protocol overhead در peak لحاظ نمی‌شوند.</p>
+<h3>۲.۱ <bdi>Peak performance baseline</bdi></h3>
+<p>یک <strong><bdi>roofline</bdi></strong> نظری برای هر <bdi>configuration</bdi> محاسبه می‌شود: کمترین زمان ممکن با <bdi>bandwidth</bdi>های تنظیم‌شده، با فرض <bdi>perfect load balance</bdi>، <bdi>perfect overlap</bdi> بین <bdi>read/write/compute</bdi>، و <bdi>HBM</bdi> نامحدود. هزینه‌های <bdi>startup</bdi>، <bdi>access latency</bdi>، <bdi>Doorbell</bdi> و <bdi>protocol overhead</bdi> در <bdi>peak</bdi> لحاظ نمی‌شوند.</p>
 <div class="note">
 <code>compute_bound = max over ranks(remote_contributions × reuse × compute_ns)</code><br>
 <code>comm_bound = max(switch, device, aggregate, gpu bounds)</code><br>
@@ -90,103 +91,103 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <code>peak_efficiency = peak_time / actual_time</code>
 </div>
 <ul>
-<li>هر result حالا فیلد <code>peak</code> دارد: <code>peak_time_ns</code>، <code>compute_bound_ns</code>، <code>comm_bound_ns</code>، <code>peak_throughput_gbps</code>، <code>peak_efficiency</code>، و <code>bottleneck</code>.</li>
-<li>فلگ <code>-peak</code> فقط peak یک configuration را بدون اجرای simulation چاپ می‌کند.</li>
-<li>اسکریپت <code>experiments/cxlccl/peak.py</code> ماتریس ۳۷ حالته از workload/rank/chunk/bandwidth/reuse/compute را می‌سازد.</li>
+<li>هر <bdi>result</bdi> حالا فیلد <code>peak</code> دارد: <code>peak_time_ns</code>، <code>compute_bound_ns</code>، <code>comm_bound_ns</code>، <code>peak_throughput_gbps</code>، <code>peak_efficiency</code>، و <code>bottleneck</code>.</li>
+<li>فلگ <code>-peak</code> فقط <bdi>peak</bdi> یک <bdi>configuration</bdi> را بدون اجرای <bdi>simulation</bdi> چاپ می‌کند.</li>
+<li>اسکریپت <code>experiments/cxlccl/peak.py</code> ماتریس ۳۷ حالته از <bdi>workload/rank/chunk/bandwidth/reuse/compute</bdi> را می‌سازد.</li>
 </ul>
 <div class="note">
-<strong>چطور نمودار را بخوانم؟</strong> عدد <strong>1</strong> یعنی سریع‌ترین حالت ممکن (ideal peak) و <strong>0</strong> یعنی دورترین حالت از peak. میله از چپ به راست رشد می‌کند؛ هرچه بلندتر، بهتر. این دو نمودار دو آزمایش متفاوت‌اند: یکی trace replay روی accessهای ثبت‌شده و دیگری CXL collective model است.
+<strong>چطور نمودار را بخوانم؟</strong> عدد <strong><bdi>1</bdi></strong> یعنی سریع‌ترین حالت ممکن (<bdi>ideal peak</bdi>) و <strong><bdi>0</bdi></strong> یعنی دورترین حالت از <bdi>peak.</bdi> میله از چپ به راست رشد می‌کند؛ هرچه بلندتر، بهتر. این دو نمودار دو آزمایش متفاوت‌اند: یکی <bdi>trace replay</bdi> روی <bdi>access</bdi>های ثبت‌شده و دیگری <bdi>CXL collective model</bdi> است.
 </div>
 
-<div class="chart-title">Trace replay on recorded GPU traces</div>
-<div class="scale"><span>0 = far from peak</span><span>1 = ideal peak</span></div>
+<div class="chart-title"><bdi>Trace replay on recorded GPU traces</bdi></div>
+<div class="scale"><span><bdi>0</bdi> = <bdi>far from peak</bdi></span><span><bdi>1</bdi> = <bdi>ideal peak</bdi></span></div>
 <div class="bars">
-<div class="bar-row"><span class="bar-label">VectorAdd: no cache</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd: LRU</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd: prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
-<div class="bar-row"><span class="bar-label">GEMM: LRU 256</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
-<div class="bar-row"><span class="bar-label">GEMM: prefetch-next 256</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd</bdi>: <bdi>no cache</bdi></span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val"><bdi>0.152</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd</bdi>: <bdi>LRU</bdi></span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val"><bdi>0.745</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd</bdi>: <bdi>prefetch-next</bdi></span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val"><bdi>0.832</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>GEMM</bdi>: <bdi>LRU 256</bdi></span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val"><bdi>0.847</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>GEMM</bdi>: <bdi>prefetch-next 256</bdi></span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val"><bdi>0.903</bdi></span></div>
 </div>
-<div class="figcap">Trace replay: efficiency نسبت به ideal all-hit cache. زمان‌ها تخمین سریالی با پارامترهای قابل‌تنظیم هستند.</div>
+<div class="figcap"><bdi>Trace replay</bdi>: <bdi>efficiency</bdi> نسبت به <bdi>ideal all-hit cache.</bdi> زمان‌ها تخمین سریالی با پارامترهای قابل‌تنظیم هستند.</div>
 
-<div class="chart-title">CXL model peak efficiency</div>
-<div class="scale"><span>0 = far from peak</span><span>1 = ideal peak</span></div>
+<div class="chart-title"><bdi>CXL model peak efficiency</bdi></div>
+<div class="scale"><span><bdi>0</bdi> = <bdi>far from peak</bdi></span><span><bdi>1</bdi> = <bdi>ideal peak</bdi></span></div>
 <div class="bars">
-<div class="bar-row"><span class="bar-label">AllGather default: stage</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val">0.986</span></div>
-<div class="bar-row"><span class="bar-label">GEMM profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val">0.995</span></div>
+<div class="bar-row"><span class="bar-label"><bdi>AllGather default</bdi>: <bdi>stage</bdi></span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val"><bdi>0.809</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>VectorAdd profile</bdi>: <bdi>stage</bdi></span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val"><bdi>0.986</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>GEMM profile</bdi>: <bdi>stage</bdi></span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val"><bdi>0.995</bdi></span></div>
 </div>
-<div class="figcap">CXL collective model: نسبت به peak roofline (بدون startup/access latency/Doorbell).</div>
+<div class="figcap"><bdi>CXL collective model</bdi>: نسبت به <bdi>peak roofline</bdi> (بدون <bdi>startup/access latency/Doorbell</bdi>).</div>
 
-<h3>۲.۲ Oracle policy برای cold data</h3>
-<p>پنج policy در <code>Config.Tiering</code> داریم:</p>
+<h3>۲.۲ <bdi>Oracle policy</bdi> برای <bdi>cold data</bdi></h3>
+<p>پنج <bdi>policy</bdi> در <code>Config.Tiering</code> داریم:</p>
 <table>
-<tr><th>Policy</th><th>رفتار</th></tr>
-<tr><td><code>stage</code></td><td>رفتار مقاله: هر chunk دریافت‌شده به HBM کپی می‌شود و تا پایان compute می‌ماند.</td></tr>
-<tr><td><code>direct</code></td><td>هیچ HBM مصرف نمی‌کند؛ هر compute access از CXL خوانده می‌شود.</td></tr>
-<tr><td><code>reuse</code></td><td>اگر <code>reuse_count &lt;= promotion_threshold</code> باشد direct، وگرنه stage.</td></tr>
-<tr><td><code>promote</code></td><td>اول direct؛ بعد از <code>promotion_threshold</code> access، اگر HBM جا باشد copy به HBM و بقیه accessها از HBM.</td></tr>
-<tr><td><code>oracle</code></td><td>با دانستن reuse: اگر <code>reuse == 1</code> باشد (cold/one-shot) هرگز HBM نمی‌گیرد؛ دادهٔ warm/high-reuse را stage می‌کند.</td></tr>
+<tr><th><bdi>Policy</bdi></th><th>رفتار</th></tr>
+<tr><td><code>stage</code></td><td>رفتار مقاله: هر <bdi>chunk</bdi> دریافت‌شده به <bdi>HBM</bdi> کپی می‌شود و تا پایان <bdi>compute</bdi> می‌ماند.</td></tr>
+<tr><td><code>direct</code></td><td>هیچ <bdi>HBM</bdi> مصرف نمی‌کند؛ هر <bdi>compute access</bdi> از <bdi>CXL</bdi> خوانده می‌شود.</td></tr>
+<tr><td><code>reuse</code></td><td>اگر <code>reuse_count &lt;= promotion_threshold</code> باشد <bdi>direct</bdi>، وگرنه <bdi>stage.</bdi></td></tr>
+<tr><td><code>promote</code></td><td>اول <bdi>direct</bdi>؛ بعد از <code>promotion_threshold</code> <bdi>access</bdi>، اگر <bdi>HBM</bdi> جا باشد <bdi>copy</bdi> به <bdi>HBM</bdi> و بقیه <bdi>access</bdi>ها از <bdi>HBM.</bdi></td></tr>
+<tr><td><code>oracle</code></td><td>با دانستن <bdi>reuse</bdi>: اگر <code>reuse == 1</code> باشد (<bdi>cold/one-shot</bdi>) هرگز <bdi>HBM</bdi> نمی‌گیرد؛ دادهٔ <bdi>warm/high-reuse</bdi> را <bdi>stage</bdi> می‌کند.</td></tr>
 </table>
-<p>نکتهٔ کلیدی برای cold data: اگر اولین استفاده آخرین استفاده هم هست، چرا باید HBM بگیرد؟</p>
+<p>نکتهٔ کلیدی برای <bdi>cold data</bdi>: اگر اولین استفاده آخرین استفاده هم هست، چرا باید <bdi>HBM</bdi> بگیرد؟</p>
 <div class="bars">
-<div class="bar-row"><span class="bar-label">Cold data: stage HBM</span><div class="bar-track"><div class="bar-fill alt" style="width:100%"></div></div><span class="bar-val">24,576 B</span></div>
-<div class="bar-row"><span class="bar-label">Cold data: oracle HBM</span><div class="bar-track"><div class="bar-fill" style="width:1%"></div></div><span class="bar-val">0 B</span></div>
+<div class="bar-row"><span class="bar-label"><bdi>Cold data</bdi>: <bdi>stage HBM</bdi></span><div class="bar-track"><div class="bar-fill alt" style="width:100%"></div></div><span class="bar-val"><bdi>24,576 B</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>Cold data</bdi>: <bdi>oracle HBM</bdi></span><div class="bar-track"><div class="bar-fill" style="width:1%"></div></div><span class="bar-val"><bdi>0 B</bdi></span></div>
 </div>
-<p class="small">زمان هر دو حالت 19,768.534ns است؛ oracle فقط HBM residency را حذف می‌کند. برای warm data (reuse=16) هر دو policy 32,768B و 259,768.535ns هستند.</p>
+<p class="small">زمان هر دو حالت <bdi>19,768.534</bdi><bdi>ns</bdi> است؛ <bdi>oracle</bdi> فقط <bdi>HBM residency</bdi> را حذف می‌کند. برای <bdi>warm data</bdi> (<bdi>reuse=16</bdi>) هر دو <bdi>policy 32,768</bdi><bdi>B</bdi> و <bdi>259,768.535</bdi><bdi>ns</bdi> هستند.</p>
 
-<h3>۲.۳ ReduceScatter و near-memory reduction</h3>
-<p>ReduceScatter در دو حالت اجرا می‌شود:</p>
+<h3>۲.۳ <bdi>ReduceScatter</bdi> و <bdi>near-memory reduction</bdi></h3>
+<p><bdi>ReduceScatter</bdi> در دو حالت اجرا می‌شود:</p>
 <ul>
-<li><code>reduction=staged</code> (default): باید <code>tiering=stage</code> باشد؛ remote contributionها در HBM reduce می‌شوند.</li>
-<li><code>reduction=near_memory</code>: مسیرهای <code>direct</code>، <code>oracle</code>، <code>reuse</code> و <code>promote</code> مجاز می‌شوند و contributionها بدون HBM در واحد near-memory reduce می‌شوند. متریک <code>near_memory_contributions</code> اضافه شد.</li>
+<li><code>reduction=staged</code> (<bdi>default</bdi>): باید <code>tiering=stage</code> باشد؛ <bdi>remote contribution</bdi>ها در <bdi>HBM reduce</bdi> می‌شوند.</li>
+<li><code>reduction=near_memory</code>: مسیرهای <code>direct</code>، <code>oracle</code>، <code>reuse</code> و <code>promote</code> مجاز می‌شوند و <bdi>contribution</bdi>ها بدون <bdi>HBM</bdi> در واحد <bdi>near-memory reduce</bdi> می‌شوند. متریک <code>near_memory_contributions</code> اضافه شد.</li>
 </ul>
 <table>
-<tr><th>Ranks / Chunks</th><th>AllGather</th><th>ReduceScatter staged</th><th>ReduceScatter near-memory</th></tr>
-<tr><td>3 / 8</td><td>19,768.534 ns / 48 remote</td><td>13,502.711 ns / 16 remote / 24,576 B</td><td>13,502.711 ns / <strong>0 B</strong></td></tr>
-<tr><td>6 / 8</td><td>56,628.928 ns / 240 remote</td><td>23,525.149 ns / 40 remote / 24,576 B</td><td>23,525.149 ns / <strong>0 B</strong></td></tr>
+<tr><th><bdi>Ranks</bdi> / <bdi>Chunks</bdi></th><th><bdi>AllGather</bdi></th><th><bdi>ReduceScatter staged</bdi></th><th><bdi>ReduceScatter near-memory</bdi></th></tr>
+<tr><td><bdi>3</bdi> / <bdi>8</bdi></td><td><bdi>19,768.534 ns</bdi> / <bdi>48 remote</bdi></td><td><bdi>13,502.711 ns</bdi> / <bdi>16 remote</bdi> / <bdi>24,576 B</bdi></td><td><bdi>13,502.711 ns</bdi> / <strong><bdi>0 B</bdi></strong></td></tr>
+<tr><td><bdi>6</bdi> / <bdi>8</bdi></td><td><bdi>56,628.928 ns</bdi> / <bdi>240 remote</bdi></td><td><bdi>23,525.149 ns</bdi> / <bdi>40 remote</bdi> / <bdi>24,576 B</bdi></td><td><bdi>23,525.149 ns</bdi> / <strong><bdi>0 B</bdi></strong></td></tr>
 </table>
-<p class="small">فعلاً هزینه و bandwidth واحد near-memory reduction پارامتر جداگانه ندارد؛ time همان مدل قبلی است و صرفه‌جویی اصلی HBM residency است.</p>
+<p class="small">فعلاً هزینه و <bdi>bandwidth</bdi> واحد <bdi>near-memory reduction</bdi> پارامتر جداگانه ندارد؛ <bdi>time</bdi> همان مدل قبلی است و صرفه‌جویی اصلی <bdi>HBM residency</bdi> است.</p>
 
-<h3>۲.۴ Trace capture و deterministic replay</h3>
-<p>ایده: یک بار benchmark را اجرا می‌کنیم، ترتیب accessها را ثبت می‌کنیم، بعد هر policy جدید را روی همان trace تکرار می‌کنیم تا مقایسه منصفانه باشد.</p>
+<h3>۲.۴ <bdi>Trace capture</bdi> و <bdi>deterministic replay</bdi></h3>
+<p>ایده: یک بار <bdi>benchmark</bdi> را اجرا می‌کنیم، ترتیب <bdi>access</bdi>ها را ثبت می‌کنیم، بعد هر <bdi>policy</bdi> جدید را روی همان <bdi>trace</bdi> تکرار می‌کنیم تا مقایسه منصفانه باشد.</p>
 <div class="note">
-<strong>مرحلهٔ ۱ — Capture:</strong> <code>-trace-mem -trace-mem-events -trace-mem-events-output trace.jsonl</code><br>
-هر خط JSONL: <code>{"n":0,"line":...,"address":...,"bytes":8,"write":false}</code><br>
-<strong>مرحلهٔ ۲ — Replay:</strong> <code>python3 experiments/cxlccl/trace_replay.py --trace trace.jsonl --output ...</code>
+<strong>مرحلهٔ ۱ — <bdi>Capture</bdi>:</strong> <code>-trace-mem -trace-mem-events -trace-mem-events-output trace.jsonl</code><br>
+هر خط <bdi>JSONL</bdi>: <code>{"n":0,"line":...,"address":...,"bytes":8,"write":false}</code><br>
+<strong>مرحلهٔ ۲ — <bdi>Replay</bdi>:</strong> <code>python3 experiments/cxlccl/trace_replay.py --trace trace.jsonl --output ...</code>
 </div>
-<p>Policyهای فعلی replay:</p>
+<p><bdi>Policy</bdi>های فعلی <bdi>replay</bdi>:</p>
 <table>
-<tr><th>Policy</th><th>رفتار</th></tr>
-<tr><td><code>none</code></td><td>بدون cache؛ هر access یک fetch.</td></tr>
-<tr><td><code>lru</code></td><td>LRU cache با ظرفیت مشخص بر حسب line.</td></tr>
-<tr><td><code>prefetch-next</code></td><td>LRU به‌همراه prefetch خط بعدی روی miss.</td></tr>
-<tr><td><code>cold-bypass</code></td><td>دو pass: خط‌هایی که total reuse آن‌ها کمتر از threshold است اصلاً وارد cache نمی‌شوند.</td></tr>
+<tr><th><bdi>Policy</bdi></th><th>رفتار</th></tr>
+<tr><td><code>none</code></td><td>بدون <bdi>cache</bdi>؛ هر <bdi>access</bdi> یک <bdi>fetch.</bdi></td></tr>
+<tr><td><code>lru</code></td><td><bdi>LRU cache</bdi> با ظرفیت مشخص بر حسب <bdi>line.</bdi></td></tr>
+<tr><td><code>prefetch-next</code></td><td><bdi>LRU</bdi> به‌همراه <bdi>prefetch</bdi> خط بعدی روی <bdi>miss.</bdi></td></tr>
+<tr><td><code>cold-bypass</code></td><td>دو <bdi>pass</bdi>: خط‌هایی که <bdi>total reuse</bdi> آن‌ها کمتر از <bdi>threshold</bdi> است اصلاً وارد <bdi>cache</bdi> نمی‌شوند.</td></tr>
 </table>
-<p>برای هر row، زمان تخمینی و efficiency هم حساب می‌شود:</p>
+<p>برای هر <bdi>row</bdi>، زمان تخمینی و <bdi>efficiency</bdi> هم حساب می‌شود:</p>
 <div class="note">
 <code>ideal_time = accesses × hit_latency + unique_lines × line_bytes / bandwidth</code><br>
 <code>estimated_time = hits × hit_latency + misses × miss_latency + prefetch_issued × prefetch_latency + bytes_fetched / bandwidth</code><br>
 <code>peak_efficiency = ideal_time / estimated_time</code>
 </div>
-<p class="small">پیش‌فرض‌ها: hit_latency=100ns، miss_latency=658ns، prefetch_latency=100ns، bandwidth=20GB/s. این یک تخمین سریالی است، نه cycle-accurate GPU timing.</p>
+<p class="small">پیش‌فرض‌ها: <bdi>hit_latency=100ns</bdi>، <bdi>miss_latency=658ns</bdi>، <bdi>prefetch_latency=100ns</bdi>، <bdi>bandwidth=20GB/s.</bdi> این یک تخمین سریالی است، نه <bdi>cycle-accurate GPU timing.</bdi></p>
 <table>
-<tr><th>Trace</th><th>Orthogonal stats</th><th>LRU efficiency</th><th>prefetch-next efficiency</th></tr>
-<tr><td>VectorAdd 64×64 (12,574 events)</td><td>772 unique lines، mean reuse 16.29</td><td>0.745</td><td>0.832 (387 prefetches، 385 useful)</td></tr>
-<tr><td>PolyBench GEMM 32×32 (6,310 events)</td><td>204 unique lines، mean reuse 30.93</td><td>0.847 (capacity 256)</td><td>0.903 (capacity 256، 103/101 useful)</td></tr>
+<tr><th><bdi>Trace</bdi></th><th><bdi>Orthogonal stats</bdi></th><th><bdi>LRU efficiency</bdi></th><th><bdi>prefetch-next efficiency</bdi></th></tr>
+<tr><td><bdi>VectorAdd 64×64</bdi> (<bdi>12,574 events</bdi>)</td><td><bdi>772 unique lines</bdi>، <bdi>mean reuse 16.29</bdi></td><td><bdi>0.745</bdi></td><td><bdi>0.832</bdi> (<bdi>387 prefetches</bdi>، <bdi>385 useful</bdi>)</td></tr>
+<tr><td><bdi>PolyBench GEMM 32×32</bdi> (<bdi>6,310 events</bdi>)</td><td><bdi>204 unique lines</bdi>، <bdi>mean reuse 30.93</bdi></td><td><bdi>0.847</bdi> (<bdi>capacity 256</bdi>)</td><td><bdi>0.903</bdi> (<bdi>capacity 256</bdi>، <bdi>103/101 useful</bdi>)</td></tr>
 </table>
 
-<h3>۲.۵ Broad benchmark/test matrix و real profiles</h3>
+<h3>۲.۵ <bdi>Broad benchmark/test matrix</bdi> و <bdi>real profiles</bdi></h3>
 <ul>
-<li><strong>666 verified configurations</strong> در <code>broad_matrix.py</code>:
+<li><strong><bdi>666 verified configurations</bdi></strong> در <code>broad_matrix.py</code>:
 <ul>
-<li>420 حالت size/chunk/reuse: message 4/16/64/256KiB، chunks 1/4/8/16/32، reuse 1/4/16.</li>
-<li>102 حالت layout: ranks 2/3/6، chunks 4/8/16، reuse 1/16.</li>
-<li>144 حالت HBM pressure: HBM budget برابر 0، 0.25×، 0.5×، 1×، 2×، 8× message، reuse 1/4/16.</li>
+<li><bdi>420</bdi> حالت <bdi>size/chunk/reuse</bdi>: <bdi>message 4/16/64/256KiB</bdi>، <bdi>chunks 1/4/8/16/32</bdi>، <bdi>reuse 1/4/16.</bdi></li>
+<li><bdi>102</bdi> حالت <bdi>layout</bdi>: <bdi>ranks 2/3/6</bdi>، <bdi>chunks 4/8/16</bdi>، <bdi>reuse 1/16.</bdi></li>
+<li><bdi>144</bdi> حالت <bdi>HBM pressure</bdi>: <bdi>HBM budget</bdi> برابر <bdi>0</bdi>، <bdi>0.25×</bdi>، <bdi>0.5×</bdi>، <bdi>1×</bdi>، <bdi>2×</bdi>، <bdi>8× message</bdi>، <bdi>reuse 1/4/16.</bdi></li>
 </ul>
 </li>
-<li><strong>۲۵۲ حالت تست Go</strong> در <code>matrix_test.go</code>: workload/tiering/reduction/reuse/chunk/HBM؛ بررسی payload verification، <code>actual_time ≥ peak_time</code>، valid بودن efficiency و monotonicity.</li>
-<li><strong>۵ real profile</strong> از emulation: VectorAdd (mean reuse ۱۶.۳)، GEMM (~۶۴)، Jacobi2D (۳۴.۳)، HotSpot (۲۵.۱)، Black-Scholes (۱۵.۸).</li>
+<li><strong>۲۵۲ حالت تست <bdi>Go</bdi></strong> در <code>matrix_test.go</code>: <bdi>workload/tiering/reduction/reuse/chunk/HBM</bdi>؛ بررسی <bdi>payload verification</bdi>، <code>actual_time ≥ peak_time</code>، <bdi>valid</bdi> بودن <bdi>efficiency</bdi> و <bdi>monotonicity.</bdi></li>
+<li><strong>۵ <bdi>real profile</bdi></strong> از <bdi>emulation</bdi>: <bdi>VectorAdd</bdi> (<bdi>mean reuse</bdi> ۱۶.۳)، <bdi>GEMM</bdi> (~۶۴)، <bdi>Jacobi2D</bdi> (۳۴.۳)، <bdi>HotSpot</bdi> (۲۵.۱)، <bdi>Black-Scholes</bdi> (۱۵.۸).</li>
 </ul>
 <div class="figure">
 <svg viewBox="0 0 780 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Peak efficiency vs message size">
@@ -214,74 +215,74 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <rect x="70" y="318" width="12" height="4" fill="#c2410c"/><text x="90" y="324" fill="#15202b" font-family="sans-serif" font-size="12">ReduceScatter cold</text>
 </g>
 </svg>
-<div class="figcap">peak efficiency بر حسب message size (chunks=8، HBM roomy) از broad matrix؛ cold data با large message فاصله بیشتری از peak دارد.</div>
+<div class="figcap"><bdi>peak efficiency</bdi> بر حسب <bdi>message size</bdi> (<bdi>chunks=8</bdi>، <bdi>HBM roomy</bdi>) از <bdi>broad matrix</bdi>؛ <bdi>cold data</bdi> با <bdi>large message</bdi> فاصله بیشتری از <bdi>peak</bdi> دارد.</div>
 </div>
 <div class="bars">
-<div class="bar-row"><span class="bar-label">Tight HBM: model reuse=8</span><div class="bar-track"><div class="bar-fill" style="width:21.2%"></div></div><span class="bar-val">+21.2%</span></div>
-<div class="bar-row"><span class="bar-label">Tight HBM: VectorAdd</span><div class="bar-track"><div class="bar-fill" style="width:34.2%"></div></div><span class="bar-val">+34.2%</span></div>
-<div class="bar-row"><span class="bar-label">Tight HBM: GEMM</span><div class="bar-track"><div class="bar-fill" style="width:38.0%"></div></div><span class="bar-val">+38.0%</span></div>
+<div class="bar-row"><span class="bar-label"><bdi>Tight HBM</bdi>: <bdi>model reuse=8</bdi></span><div class="bar-track"><div class="bar-fill" style="width:21.2%"></div></div><span class="bar-val">+<bdi>21.2%</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>Tight HBM</bdi>: <bdi>VectorAdd</bdi></span><div class="bar-track"><div class="bar-fill" style="width:34.2%"></div></div><span class="bar-val">+<bdi>34.2%</bdi></span></div>
+<div class="bar-row"><span class="bar-label"><bdi>Tight HBM</bdi>: <bdi>GEMM</bdi></span><div class="bar-track"><div class="bar-fill" style="width:38.0%"></div></div><span class="bar-val">+<bdi>38.0%</bdi></span></div>
 </div>
-<div class="figcap">بهبود <code>promote</code> نسبت به <code>stage</code> با fallback زیر HBM pressure (زمان کمتر بهتر).</div>
+<div class="figcap">بهبود <code>promote</code> نسبت به <code>stage</code> با <bdi>fallback</bdi> زیر <bdi>HBM pressure</bdi> (زمان کمتر بهتر).</div>
 
-<h3>۲.۶ Optional progress logging</h3>
-<p>فلگ <code>-progress</code> روی stderr علامت‌های ✓ و وضعیت لحظه‌ای چاپ می‌کند: config، iteration start، هر چند هزار event (events/time/consumed/active)، iteration done، و complete. خروجی JSON روی stdout دست‌نخورده می‌ماند و پیش‌فرض خاموش است.</p>
+<h3>۲.۶ <bdi>Optional progress logging</bdi></h3>
+<p>فلگ <code>-progress</code> روی <bdi>stderr</bdi> علامت‌های ✓ و وضعیت لحظه‌ای چاپ می‌کند: <bdi>config</bdi>، <bdi>iteration start</bdi>، هر چند هزار <bdi>event</bdi> (<bdi>events/time/consumed/active</bdi>)، <bdi>iteration done</bdi>، و <bdi>complete.</bdi> خروجی <bdi>JSON</bdi> روی <bdi>stdout</bdi> دست‌نخورده می‌ماند و پیش‌فرض خاموش است.</p>
 
 <h2>۳. نتیجه‌گیری: چه چیزی ثابت شد و چه چیزی نه؟</h2>
 <div class="grid">
 <div class="card">
 <h3>در مدل نشان داده شد</h3>
 <ul>
-<li>cold data را می‌توان بدون HBM مصرف کرد؛ oracle زمان را بدتر نمی‌کند و HBM را از 24,576B به 0 می‌رساند.</li>
-<li>warm/high-reuse data باید stage شود؛ direct در VectorAdd/GEMM حدود 1.94–1.99× کندتر است.</li>
-<li>زیر HBM pressure، promote بهتر از stage-with-fallback است: 21.2٪ در مدل، 34.2٪ در VectorAdd، 38.0٪ در GEMM.</li>
-<li>ReduceScatter فقط شارد خودش را می‌خواند (40 remote contribution در برابر 240 برای AllGather در 6 ranks/8 chunks).</li>
-<li>replay روی trace ثابت بهبود prefetch را کمی نشان می‌دهد: VectorAdd از 0.745 به 0.832، GEMM تا 0.903.</li>
-<li>broad matrix هر 666 configuration را payload-verified پاس کرد.</li>
+<li><bdi>cold data</bdi> را می‌توان بدون <bdi>HBM</bdi> مصرف کرد؛ <bdi>oracle</bdi> زمان را بدتر نمی‌کند و <bdi>HBM</bdi> را از <bdi>24,576</bdi><bdi>B</bdi> به <bdi>0</bdi> می‌رساند.</li>
+<li><bdi>warm/high-reuse data</bdi> باید <bdi>stage</bdi> شود؛ <bdi>direct</bdi> در <bdi>VectorAdd/GEMM</bdi> حدود <bdi>1.94</bdi>–<bdi>1.99×</bdi> کندتر است.</li>
+<li>زیر <bdi>HBM pressure</bdi>، <bdi>promote</bdi> بهتر از <bdi>stage-with-fallback</bdi> است: <bdi>21.2</bdi>٪ در مدل، <bdi>34.2</bdi>٪ در <bdi>VectorAdd</bdi>، <bdi>38.0</bdi>٪ در <bdi>GEMM.</bdi></li>
+<li><bdi>ReduceScatter</bdi> فقط شارد خودش را می‌خواند (<bdi>40 remote contribution</bdi> در برابر <bdi>240</bdi> برای <bdi>AllGather</bdi> در <bdi>6 ranks/8 chunks</bdi>).</li>
+<li><bdi>replay</bdi> روی <bdi>trace</bdi> ثابت بهبود <bdi>prefetch</bdi> را کمی نشان می‌دهد: <bdi>VectorAdd</bdi> از <bdi>0.745</bdi> به <bdi>0.832</bdi>، <bdi>GEMM</bdi> تا <bdi>0.903.</bdi></li>
+<li><bdi>broad matrix</bdi> هر <bdi>666 configuration</bdi> را <bdi>payload-verified</bdi> پاس کرد.</li>
 </ul>
 </div>
 <div class="card">
 <h3>محدودیت‌ها — هنوز اثبات نشده</h3>
 <ul>
-<li>همه‌چیز <strong>مدل معماری</strong> است، نه CXL hardware measurement.</li>
-<li><code>direct</code> فرض می‌کند GPU مسیر مستقیم به CXL دارد؛ GPUهای فعلی معمولاً ندارند.</li>
-<li>هزینه/bandwidth واحد near-memory reduction پارامتر جداگانه ندارد.</li>
-<li><code>oracle/reuse</code> از دانستن <code>reuse_count</code> استفاده می‌کنند؛ predictor واقعی online لازم است.</li>
-<li>replay زمان‌دار، تخمین سریالی است و به مدل کامل CU/L1/L2 وصل نیست.</li>
-<li>کالیبراسیون latency/bandwidth/HBM با سخت‌افزار انجام نشده.</li>
+<li>همه‌چیز <strong>مدل معماری</strong> است، نه <bdi>CXL hardware measurement.</bdi></li>
+<li><code>direct</code> فرض می‌کند <bdi>GPU</bdi> مسیر مستقیم به <bdi>CXL</bdi> دارد؛ <bdi>GPU</bdi>های فعلی معمولاً ندارند.</li>
+<li>هزینه/<bdi>bandwidth</bdi> واحد <bdi>near-memory reduction</bdi> پارامتر جداگانه ندارد.</li>
+<li><code>oracle/reuse</code> از دانستن <code>reuse_count</code> استفاده می‌کنند؛ <bdi>predictor</bdi> واقعی <bdi>online</bdi> لازم است.</li>
+<li><bdi>replay</bdi> زمان‌دار، تخمین سریالی است و به مدل کامل <bdi>CU/L1/L2</bdi> وصل نیست.</li>
+<li>کالیبراسیون <bdi>latency/bandwidth/HBM</bdi> با سخت‌افزار انجام نشده.</li>
 </ul>
 </div>
 </div>
 
 <h2>۴. قدم‌های بعدی و سؤال‌ها</h2>
 <ol>
-<li><strong>اتصال trace replay به timing model کامل:</strong> استفاده از CU/L1/L2 و پارامترهای calibrated CXL به‌جای تخمین سریالی.</li>
-<li><strong>مدل‌سازی هزینهٔ near-memory reduction unit:</strong> latency، bandwidth و هم‌زمانی با compute.</li>
-<li><strong>جایگزینی oracle با predictor:</strong> تشخیص online cold/warm یا semantic hint از collective/framework.</li>
-<li><strong>گسترش real benchmarkها:</strong> اضافه کردن workloadهای بیشتر از SHOC، Rodinia، PolyBench و Tango و اندازه‌های بزرگ‌تر.</li>
-<li><strong>کالیبراسیون:</strong> تنظیم پارامترها با اعداد مقاله و hardware واقعی.</li>
+<li><strong>اتصال <bdi>trace replay</bdi> به <bdi>timing model</bdi> کامل:</strong> استفاده از <bdi>CU/L1/L2</bdi> و پارامترهای <bdi>calibrated CXL</bdi> به‌جای تخمین سریالی.</li>
+<li><strong>مدل‌سازی هزینهٔ <bdi>near-memory reduction unit</bdi>:</strong> <bdi>latency</bdi>، <bdi>bandwidth</bdi> و هم‌زمانی با <bdi>compute.</bdi></li>
+<li><strong>جایگزینی <bdi>oracle</bdi> با <bdi>predictor</bdi>:</strong> تشخیص <bdi>online cold/warm</bdi> یا <bdi>semantic hint</bdi> از <bdi>collective/framework.</bdi></li>
+<li><strong>گسترش <bdi>real benchmark</bdi>ها:</strong> اضافه کردن <bdi>workload</bdi>های بیشتر از <bdi>SHOC</bdi>، <bdi>Rodinia</bdi>، <bdi>PolyBench</bdi> و <bdi>Tango</bdi> و اندازه‌های بزرگ‌تر.</li>
+<li><strong>کالیبراسیون:</strong> تنظیم پارامترها با اعداد مقاله و <bdi>hardware</bdi> واقعی.</li>
 </ol>
 <h3>سؤال‌هایی برای تصمیم‌گیری در جلسه</h3>
 <ul>
-<li>اولویت بعدی: اتصال به مدل کامل زمان‌بندی یا گسترش benchmarkهای واقعی؟</li>
-<li>برای این مرحله، نتیجهٔ مدل + trace کافی است یا measurement سخت‌افزاری هم لازم است؟</li>
-<li>target venue و timeline چه باشد؟</li>
+<li>اولویت بعدی: اتصال به مدل کامل زمان‌بندی یا گسترش <bdi>benchmark</bdi>های واقعی؟</li>
+<li>برای این مرحله، نتیجهٔ مدل + <bdi>trace</bdi> کافی است یا <bdi>measurement</bdi> سخت‌افزاری هم لازم است؟</li>
+<li><bdi>target venue</bdi> و <bdi>timeline</bdi> چه باشد؟</li>
 </ul>
 
 <h2>۵. شواهد و مسیر فایل‌ها</h2>
 <ul>
-<li><code>docs/cxl-ccl-peak.md</code> — peak roofline و assumptions</li>
-<li><code>docs/cxl-ccl-tiering.md</code> — policyها، oracle و sweepها</li>
-<li><code>docs/cxl-ccl-reduce-scatter.md</code> — ReduceScatter staged/near-memory</li>
-<li><code>docs/cxl-ccl-trace-replay.md</code> — trace capture/replay و timing estimate</li>
+<li><code>docs/cxl-ccl-peak.md</code> — <bdi>peak roofline</bdi> و <bdi>assumptions</bdi></li>
+<li><code>docs/cxl-ccl-tiering.md</code> — <bdi>policy</bdi>ها، <bdi>oracle</bdi> و <bdi>sweep</bdi>ها</li>
+<li><code>docs/cxl-ccl-reduce-scatter.md</code> — <bdi>ReduceScatter staged/near-memory</bdi></li>
+<li><code>docs/cxl-ccl-trace-replay.md</code> — <bdi>trace capture/replay</bdi> و <bdi>timing estimate</bdi></li>
 <li><code>docs/cxl-ccl-broad-matrix.md</code> — ماتریس گسترده</li>
 <li>اسکریپت‌ها: <code>experiments/cxlccl/peak.py</code>، <code>tiering.py</code>، <code>reduce_scatter.py</code>، <code>trace_replay.py</code>، <code>broad_matrix.py</code></li>
 <li>نتایج: <code>experiments/cxlccl/results/peak/</code>، <code>tiering*/</code>، <code>reducescatter/</code>، <code>trace-replay*/</code>، <code>broad-matrix/</code></li>
-<li>real profiles: <code>experiments/cxlccl/reuse-profiles/</code></li>
-<li>آخرین commit مستندات: <code>40033ed5</code> روی branch <code>cxl-ccl</code></li>
+<li><bdi>real profiles</bdi>: <code>experiments/cxlccl/reuse-profiles/</code></li>
+<li>آخرین <bdi>commit</bdi> مستندات: <code>40033ed5</code> روی <bdi>branch</bdi> <code>cxl-ccl</code></li>
 </ul>
 
 <div class="warn">
-<strong>جملهٔ پایانی برای جلسه:</strong> «این مرحله زیرساخت measurement و مقایسه را کامل کرد: peak baseline، cold-data oracle، near-memory ReduceScatter، trace replay، و پوشش ۶۶۶ حالته/۲۵۲ تستی. نتایج در سطح مدل منسجم هستند؛ قدم بعدی، اتصال به مدل کامل timing و کالیبراسیون با سخت‌افزار است.»
+<strong>جملهٔ پایانی برای جلسه:</strong> «این مرحله زیرساخت <bdi>measurement</bdi> و مقایسه را کامل کرد: <bdi>peak baseline</bdi>، <bdi>cold-data oracle</bdi>، <bdi>near-memory ReduceScatter</bdi>، <bdi>trace replay</bdi>، و پوشش ۶۶۶ حالته/۲۵۲ تستی. نتایج در سطح مدل منسجم هستند؛ قدم بعدی، اتصال به مدل کامل <bdi>timing</bdi> و کالیبراسیون با سخت‌افزار است.»
 </div>
 
 </main>
