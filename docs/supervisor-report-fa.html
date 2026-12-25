@@ -34,13 +34,15 @@ th{background:var(--soft)}
 .figure{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;margin:12px 0;overflow-x:auto}
 .figure svg{display:block;width:100%;min-width:620px;height:auto;direction:ltr}
 .figcap{font-size:.83rem;color:var(--muted);text-align:center;margin-top:5px}
-.bars{display:grid;gap:8px;margin:10px 0}
-.bar-row{display:grid;grid-template-columns:minmax(165px,1.35fr) 2.6fr auto;gap:8px;align-items:center;font-size:.84rem}
-.bar-label{direction:ltr;text-align:right;font-family:ui-monospace,Menlo,monospace;font-size:.8rem}
-.bar-track{height:15px;background:var(--soft);border-radius:999px;overflow:hidden}
+.bars{display:grid;gap:8px;margin:10px 0;direction:ltr}
+.bar-row{display:grid;grid-template-columns:minmax(190px,1.5fr) 2.6fr auto;gap:8px;align-items:center;font-size:.84rem}
+.bar-label{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:.8rem}
+.bar-track{height:15px;background:var(--soft);border-radius:999px;overflow:hidden;direction:ltr}
 .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px}
 .bar-fill.alt{background:linear-gradient(90deg,var(--warn),#f59e0b)}
-.bar-val{font-weight:700;min-width:52px;text-align:left;direction:ltr;font-size:.82rem}
+.bar-val{font-weight:700;min-width:52px;text-align:right;direction:ltr;font-size:.82rem}
+.scale{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);direction:ltr;margin:0 0 2px}
+.chart-title{font-size:.9rem;font-weight:700;margin:14px 0 2px;color:var(--fg)}
 .note{background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:10px 0}
 .note2{background:var(--soft2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin:10px 0}
 .warn{background:color-mix(in srgb,var(--warn) 10%,var(--card));border-right:4px solid var(--warn);border-radius:10px;padding:9px 12px;margin:10px 0}
@@ -92,15 +94,29 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <li>فلگ <code>-peak</code> فقط peak یک configuration را بدون اجرای simulation چاپ می‌کند.</li>
 <li>اسکریپت <code>experiments/cxlccl/peak.py</code> ماتریس ۳۷ حالته از workload/rank/chunk/bandwidth/reuse/compute را می‌سازد.</li>
 </ul>
-<div class="bars">
-<div class="bar-row"><span class="bar-label">AllGather stage (default)</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd stage</span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val">0.986</span></div>
-<div class="bar-row"><span class="bar-label">GEMM stage</span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val">0.995</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd LRU replay</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
-<div class="bar-row"><span class="bar-label">VectorAdd prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
-<div class="bar-row"><span class="bar-label">GEMM prefetch-next 256</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+<div class="note">
+<strong>چطور نمودار را بخوانم؟</strong> عدد <strong>1</strong> یعنی سریع‌ترین حالت ممکن (ideal peak) و <strong>0</strong> یعنی دورترین حالت از peak. میله از چپ به راست رشد می‌کند؛ هرچه بلندتر، بهتر. این دو نمودار دو آزمایش متفاوت‌اند: یکی trace replay روی accessهای ثبت‌شده و دیگری CXL collective model است.
 </div>
-<div class="figcap">Peak efficiency نسبت به ideal all-hit/all-overlap bound. هرچه به ۱ نزدیک‌تر، بهتر.</div>
+
+<div class="chart-title">Trace replay on recorded GPU traces</div>
+<div class="scale"><span>0 = far from peak</span><span>1 = ideal peak</span></div>
+<div class="bars">
+<div class="bar-row"><span class="bar-label">VectorAdd: no cache</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd: LRU</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd: prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
+<div class="bar-row"><span class="bar-label">GEMM: LRU 256</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
+<div class="bar-row"><span class="bar-label">GEMM: prefetch-next 256</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+</div>
+<div class="figcap">Trace replay: efficiency نسبت به ideal all-hit cache. زمان‌ها تخمین سریالی با پارامترهای قابل‌تنظیم هستند.</div>
+
+<div class="chart-title">CXL model peak efficiency</div>
+<div class="scale"><span>0 = far from peak</span><span>1 = ideal peak</span></div>
+<div class="bars">
+<div class="bar-row"><span class="bar-label">AllGather default: stage</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val">0.986</span></div>
+<div class="bar-row"><span class="bar-label">GEMM profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val">0.995</span></div>
+</div>
+<div class="figcap">CXL collective model: نسبت به peak roofline (بدون startup/access latency/Doorbell).</div>
 
 <h3>۲.۲ Oracle policy برای cold data</h3>
 <p>پنج policy در <code>Config.Tiering</code> داریم:</p>

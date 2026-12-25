@@ -35,11 +35,14 @@ th{background:var(--soft)}
 .figure{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;margin:14px 0;overflow-x:auto}
 .figure svg{display:block;width:100%;min-width:620px;height:auto}
 .figcap{font-size:.84rem;color:var(--muted);margin-top:6px;text-align:center}
-.bars{display:grid;gap:8px;margin:10px 0}
-.bar-row{display:grid;grid-template-columns:minmax(120px,1.2fr) 3fr auto;gap:8px;align-items:center;font-size:.88rem}
-.bar-track{height:16px;background:var(--soft);border-radius:999px;overflow:hidden}
+.bars{display:grid;gap:8px;margin:10px 0;direction:ltr}
+.bar-row{display:grid;grid-template-columns:minmax(150px,1.25fr) 3fr auto;gap:8px;align-items:center;font-size:.88rem}
+.bar-label{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:.8rem}
+.bar-track{height:16px;background:var(--soft);border-radius:999px;overflow:hidden;direction:ltr}
 .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px}
-.bar-val{font-weight:700;min-width:48px;text-align:left;direction:ltr}
+.bar-val{font-weight:700;min-width:48px;text-align:right;direction:ltr}
+.scale{display:flex;justify-content:space-between;font-size:.76rem;color:var(--muted);direction:ltr;margin:0 0 2px}
+.chart-title{font-size:.9rem;font-weight:700;margin:14px 0 2px;color:var(--fg)}
 .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
 .flow .step{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:8px 10px;font-size:.88rem}
 .arrow{color:var(--accent);font-weight:800;font-size:1.1rem}
@@ -115,15 +118,30 @@ summary{cursor:pointer;font-weight:700;color:var(--accent)}
 <p><strong>پیک</strong> یعنی «اگر همه‌چیز ایده‌آل باشد، سریع‌ترین زمان ممکن چقدر است؟» این عدد را از پهنای باند و کار محاسباتی حساب می‌کنیم. بعد می‌گوییم:</p>
 <p style="text-align:center"><code>peak_efficiency = peak_time / actual_time</code></p>
 <p>هرچه به ۱ نزدیک‌تر، یعنی به سقف سخت‌افزار نزدیک‌تر. یک نمودار ساده از نتایج:</p>
-<div class="bars">
-<div class="bar-row"><span>بدون cache (VectorAdd)</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
-<div class="bar-row"><span>LRU (VectorAdd)</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
-<div class="bar-row"><span>prefetch-next (VectorAdd)</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
-<div class="bar-row"><span>LRU 256 (GEMM)</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
-<div class="bar-row"><span>prefetch-next 256 (GEMM)</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
-<div class="bar-row"><span>AllGather stage در برابر پیک</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
+
+<div class="note">
+<strong>چطور نمودار را بخوانم؟</strong> عدد <strong>۱</strong> یعنی حالت ایده‌آل و سریع‌ترین ممکن؛ مثلاً <code>0.745</code> یعنی ۷۴.۵٪ پیک. هرچه میله بلندتر (به سمت راست) باشد، بهتر است. دو نمودار زیر دو آزمایش متفاوت‌اند و نباید با هم مقایسه شوند.
 </div>
-<div class="note">پیک شامل startup، access latency، Doorbell و overhead پروتکل نیست؛ پس همیشه یک خوش‌بینانه‌ترین حد است.</div>
+
+<div class="chart-title">Trace replay روی benchmark واقعی</div>
+<div class="scale"><span>0 = دور از peak</span><span>1 = ideal peak</span></div>
+<div class="bars">
+<div class="bar-row"><span class="bar-label">VectorAdd: no cache</span><div class="bar-track"><div class="bar-fill" style="width:15.2%"></div></div><span class="bar-val">0.152</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd: LRU</span><div class="bar-track"><div class="bar-fill" style="width:74.5%"></div></div><span class="bar-val">0.745</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd: prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:83.2%"></div></div><span class="bar-val">0.832</span></div>
+<div class="bar-row"><span class="bar-label">GEMM: LRU</span><div class="bar-track"><div class="bar-fill" style="width:84.7%"></div></div><span class="bar-val">0.847</span></div>
+<div class="bar-row"><span class="bar-label">GEMM: prefetch-next</span><div class="bar-track"><div class="bar-fill" style="width:90.3%"></div></div><span class="bar-val">0.903</span></div>
+</div>
+<p class="small">مثال: در VectorAdd، بدون cache efficiency حدود ۱۵٪ است؛ با LRU به ۷۴.۵٪ و با prefetch-next به ۸۳.۲٪ می‌رسد.</p>
+
+<div class="chart-title">CXL model (AllGather / profileهای واقعی)</div>
+<div class="scale"><span>0 = دور از peak</span><span>1 = ideal peak</span></div>
+<div class="bars">
+<div class="bar-row"><span class="bar-label">AllGather default: stage</span><div class="bar-track"><div class="bar-fill" style="width:80.9%"></div></div><span class="bar-val">0.809</span></div>
+<div class="bar-row"><span class="bar-label">VectorAdd profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:98.6%"></div></div><span class="bar-val">0.986</span></div>
+<div class="bar-row"><span class="bar-label">GEMM profile: stage</span><div class="bar-track"><div class="bar-fill" style="width:99.5%"></div></div><span class="bar-val">0.995</span></div>
+</div>
+<div class="note">peak شامل startup، access latency، Doorbell و overhead پروتکل نیست؛ پس همیشه یک خوش‌بینانه‌ترین حد است.</div>
 
 <h2>۴. شش چیزی که اضافه شد</h2>
 <div class="grid">
